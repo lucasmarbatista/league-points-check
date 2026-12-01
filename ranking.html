@@ -532,6 +532,34 @@
 
         <button class="btn" style="width:100%;" onclick="mesclarPerfis()">Mover Torneios e Pontos para Nova Conta</button>
       </div>
+      <!-- 6. Editar ou Excluir Torneio -->
+      <div class="card">
+        <div class="card-header">
+          <h2>6. Editar ou Excluir Torneio</h2>
+          <p>Altere o nome ou a data de um torneio cadastrado, ou remova o evento.</p>
+        </div>
+
+        <label>Selecione o Torneio</label>
+        <select id="adm-edit-select-torneio" onchange="carregarDetalhesTorneioEdicao()"></select>
+
+        <div id="adm-edit-torneio-box" class="hidden">
+          <div class="grid-2">
+            <div>
+              <label>Nome do Torneio</label>
+              <input type="text" id="adm-edit-torneio-nome">
+            </div>
+            <div>
+              <label>Data do Evento</label>
+              <input type="date" id="adm-edit-torneio-data">
+            </div>
+          </div>
+
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <button class="btn" onclick="salvarEdicaoTorneio()">Salvar Alterações</button>
+            <button class="btn btn-danger" onclick="excluirTorneio()">Excluir Torneio</button>
+          </div>
+        </div>
+      </div>
     </section>
   </main>
 
@@ -565,6 +593,7 @@
     let perfilAtual = null;
     let listaRankingCache = [];
     let listaJogadoresCache = [];
+    let listaTorneiosCache = [];
 
     function mostrarAlerta(texto, tipo = "ok") {
       const el = document.getElementById("alerta");
@@ -715,10 +744,23 @@
     async function carregarDadosAdmin(selecionarJogadorId = null) {
       document.getElementById("adm-torneio-data").valueAsDate = new Date();
 
-      const { data: torneios } = await db.from("torneios").select("*").order("id", { ascending: false });
-      document.getElementById("adm-select-torneio").innerHTML = (torneios || [])
-        .map(t => `<option value="${t.id}">${formatarDataBR(t.data)} — ${t.nome}</option>`).join("");
+      // 1. Carrega torneios e preenche os seletores de lançamento e edição
+      const { data: torneios } = await db
+        .from("torneios")
+        .select("*")
+        .order("id", { ascending: false });
 
+      listaTorneiosCache = torneios || [];
+
+      const opcoesTorneios = listaTorneiosCache
+        .map(t => `<option value="${t.id}">${formatarDataBR(t.data)} — ${t.nome}</option>`)
+        .join("");
+
+      document.getElementById("adm-select-torneio").innerHTML = opcoesTorneios;
+      document.getElementById("adm-edit-select-torneio").innerHTML = opcoesTorneios;
+      carregarDetalhesTorneioEdicao();
+
+      // 2. Carrega jogadores e preenche os seletores de lançamento, edição e mesclagem
       const { data: jogadores } = await db
         .from("perfis")
         .select("id, nome, email, user_id, is_admin")
@@ -738,7 +780,6 @@
       selLancar.innerHTML = opcoesJogadores;
       selEditar.innerHTML = opcoesJogadores;
 
-      // Origem prioriza perfis sem conta vinculada; Destino prioriza contas cadastradas
       const semConta = listaJogadoresCache.filter(j => !j.user_id);
       const comConta = listaJogadoresCache.filter(j => j.user_id);
 
@@ -941,6 +982,75 @@
 
       document.getElementById("adm-torneio-nome").value = "";
       mostrarAlerta("Torneio cadastrado com sucesso!");
+      await carregarDadosAdmin();
+    }
+
+    function carregarDetalhesTorneioEdicao() {
+      const torneioId = Number(document.getElementById("adm-edit-select-torneio").value);
+      const box = document.getElementById("adm-edit-torneio-box");
+      const torneio = listaTorneiosCache.find(t => t.id === torneioId);
+
+      if (!torneio) {
+        box.classList.add("hidden");
+        return;
+      }
+
+      box.classList.remove("hidden");
+      document.getElementById("adm-edit-torneio-nome").value = torneio.nome;
+      document.getElementById("adm-edit-torneio-data").value = torneio.data ? torneio.data.split("T")[0] : "";
+    }
+
+    async function salvarEdicaoTorneio() {
+      const torneioId = Number(document.getElementById("adm-edit-select-torneio").value);
+      const novoNome = document.getElementById("adm-edit-torneio-nome").value.trim();
+      const novaData = document.getElementById("adm-edit-torneio-data").value;
+
+      if (!torneioId) return mostrarAlerta("Selecione um torneio.", "err");
+      if (!novoNome || !novaData) return mostrarAlerta("Preencha o nome e a data do torneio.", "err");
+
+      const { error } = await db
+        .from("torneios")
+        .update({ nome: novoNome, data: novaData })
+        .eq("id", torneioId);
+
+      if (error) return mostrarAlerta("Erro ao atualizar torneio: " + error.message, "err");
+
+      mostrarAlerta("Torneio atualizado com sucesso!");
+      await carregarDadosAdmin();
+      document.getElementById("adm-edit-select-torneio").value = torneioId;
+      carregarDetalhesTorneioEdicao();
+      await carregarDadosJogador();
+    }
+
+    async function excluirTorneio() {
+      const torneioId = Number(document.getElementById("adm-edit-select-torneio").value);
+      const torneio = listaTorneiosCache.find(t => t.id === torneioId);
+
+      if (!torneioId) return mostrarAlerta("Selecione um torneio.", "err");
+
+      const confirmou = confirm(
+        `Tem certeza que deseja excluir "${torneio?.nome}"?\nTodas as pontuações lançadas neste torneio também serão removidas do ranking.`
+      );
+      if (!confirmou) return;
+
+      // Remove primeiro as participações vinculadas para evitar bloqueio de chave estrangeira
+      const { error: errParts } = await db
+        .from("participacoes")
+        .delete()
+        .eq("torneio_id", torneioId);
+
+      if (errParts) return mostrarAlerta("Erro ao remover participações do torneio: " + errParts.message, "err");
+
+      const { error } = await db
+        .from("torneios")
+        .delete()
+        .eq("id", torneioId);
+
+      if (error) return mostrarAlerta("Erro ao excluir torneio: " + error.message, "err");
+
+      mostrarAlerta("Torneio excluído e ranking atualizado!");
+      await carregarRanking();
+      await carregarDadosJogador();
       await carregarDadosAdmin();
     }
 
