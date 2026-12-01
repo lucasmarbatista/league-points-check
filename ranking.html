@@ -406,6 +406,25 @@
       margin-bottom: 18px;
       font-size: 14px;
     }
+    .tournaments-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .tournament-chip {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 500;
+    }
+    .tournament-chip span {
+      color: var(--muted);
+      margin-right: 4px;
+    }
   </style>
 </head>
 <body>
@@ -430,13 +449,51 @@
     <div id="alerta" class="alert hidden"></div>
 
     <div class="tabs">
-      <button id="btn-tab-ranking" class="tab-btn active" onclick="trocarAba('ranking')">Ranking Geral</button>
+      <button id="btn-tab-ultimos4" class="tab-btn active" onclick="trocarAba('ultimos4')">Últimos 4 Torneios</button>
+      <button id="btn-tab-ranking" class="tab-btn" onclick="trocarAba('ranking')">Ranking Geral</button>
       <button id="btn-tab-mensal" class="tab-btn" onclick="trocarAba('mensal')">Ranking Mensal</button>
       <button id="btn-tab-perfil" class="tab-btn hidden" onclick="trocarAba('perfil')">Minha Posição & Torneios</button>
       <button id="btn-tab-admin" class="tab-btn hidden" onclick="trocarAba('admin')">Painel Admin</button>
     </div>
 
-    <!-- ABA 1: RANKING GERAL -->
+    <!-- ABA INICIAL: ÚLTIMOS 4 TORNEIOS -->
+    <section id="sec-ultimos4" class="card">
+      <div class="card-header">
+        <h2>Ranking — Últimos 4 Torneios</h2>
+        <p id="subtitulo-ultimos4">Soma de pontos dos últimos 4 torneios realizados até a data selecionada.</p>
+      </div>
+
+      <div class="filter-panel">
+        <div class="filter-top" style="margin-bottom: 0;">
+          <div class="year-group">
+            <label for="filtro-data-ultimos4">Torneios até a data:</label>
+            <input type="date" id="filtro-data-ultimos4" class="year-select" onchange="renderizarTabelaUltimos4()">
+          </div>
+          <button class="btn btn-outline btn-sm" onclick="resetarDataUltimos4()">Hoje</button>
+        </div>
+
+        <div id="lista-chips-ultimos4" class="tournaments-chips"></div>
+      </div>
+
+      <div id="resumo-meu-ultimos4" class="my-summary-bar hidden"></div>
+
+      <p id="loading-ultimos4" style="color: var(--muted);">Carregando classificação...</p>
+      <div class="table-wrap">
+        <table id="tabela-ultimos4" class="hidden">
+          <thead>
+            <tr>
+              <th style="width: 80px;">Posição</th>
+              <th>Jogador</th>
+              <th>Jogados (de 4)</th>
+              <th style="text-align: right;">Pontuação</th>
+            </tr>
+          </thead>
+          <tbody id="corpo-ultimos4"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ABA 2: RANKING GERAL -->
     <section id="sec-ranking" class="card">
       <div class="card-header">
         <h2>Classificação Geral da Temporada</h2>
@@ -458,7 +515,7 @@
       </div>
     </section>
 
-    <!-- ABA 2: RANKING MENSAL -->
+    <!-- ABA 3: RANKING MENSAL -->
     <section id="sec-mensal" class="card hidden">
       <div class="card-header">
         <h2 id="titulo-mensal">Classificação Mensal</h2>
@@ -507,7 +564,7 @@
       </div>
     </section>
 
-    <!-- ABA 2: MINHA POSIÇÃO E HISTÓRICO -->
+    <!-- ABA 4: MINHA POSIÇÃO E HISTÓRICO -->
     <section id="sec-perfil" class="hidden">
       <div class="grid-2" style="margin-bottom: 24px;">
         <div class="stat-box">
@@ -540,7 +597,7 @@
       </div>
     </section>
 
-    <!-- ABA 3: PAINEL ADMIN -->
+    <!-- ABA 5: PAINEL ADMIN -->
     <section id="sec-admin" class="hidden">
       <div class="grid-2">
         <!-- 1. Cadastrar Jogador -->
@@ -751,8 +808,10 @@
       "09": "Setembro", "10": "Outubro", "11": "Novembro", "12": "Dezembro"
     };
 
+    let todosTorneiosPublicosCache = [];
+
     function trocarAba(aba) {
-      ["ranking", "mensal", "perfil", "admin"].forEach(nome => {
+      ["ultimos4", "ranking", "mensal", "perfil", "admin"].forEach(nome => {
         document.getElementById(`sec-${nome}`).classList.add("hidden");
         const btn = document.getElementById(`btn-tab-${nome}`);
         if (btn) btn.classList.remove("active");
@@ -761,23 +820,161 @@
       document.getElementById(`btn-tab-${aba}`).classList.add("active");
     }
 
+    function obterDataHojeISO() {
+      const hoje = new Date();
+      const ano = hoje.getFullYear();
+      const mes = String(hoje.getMonth() + 1).padStart(2, "0");
+      const dia = String(hoje.getDate()).padStart(2, "0");
+      return `${ano}-${mes}-${dia}`;
+    }
+
+    function resetarDataUltimos4() {
+      document.getElementById("filtro-data-ultimos4").value = obterDataHojeISO();
+      renderizarTabelaUltimos4();
+    }
+
     async function carregarRanking() {
-      const [resGeral, resParts] = await Promise.all([
+      const inputData = document.getElementById("filtro-data-ultimos4");
+      if (!inputData.value) {
+        inputData.value = obterDataHojeISO();
+      }
+
+      const [resGeral, resParts, resTorneios] = await Promise.all([
         db.from("ranking_geral").select("*"),
-        db.from("participacoes").select("jogador_id, pontos, perfis(nome), torneios(data)").limit(10000)
+        db.from("participacoes").select("torneio_id, jogador_id, pontos, perfis(nome), torneios(id, nome, data)").limit(10000),
+        db.from("torneios").select("id, nome, data")
       ]);
 
       if (resGeral.error) {
         document.getElementById("loading-ranking").innerText = "Erro ao carregar ranking: " + resGeral.error.message;
+        document.getElementById("loading-ultimos4").innerText = "Erro ao carregar ranking: " + resGeral.error.message;
         return;
       }
 
       listaRankingCache = resGeral.data || [];
       todasParticipacoesCache = resParts.data || [];
+      todosTorneiosPublicosCache = resTorneios.data || [];
 
       popularSeletorAnos();
+      renderizarTabelaUltimos4();
       renderizarTabelaRanking();
       selecionarMes(mesFiltro);
+    }
+
+    function renderizarTabelaUltimos4() {
+      const dataLimite = document.getElementById("filtro-data-ultimos4").value || obterDataHojeISO();
+      const chipsEl = document.getElementById("lista-chips-ultimos4");
+      const resumoEl = document.getElementById("resumo-meu-ultimos4");
+      const tbody = document.getElementById("corpo-ultimos4");
+
+      // Monta a lista de torneios únicos (usa a tabela torneios ou extrai das participações)
+      const mapaTorneios = new Map();
+      todosTorneiosPublicosCache.forEach(t => {
+        if (t.data) mapaTorneios.set(t.id, { id: t.id, nome: t.nome, data: t.data.split("T")[0] });
+      });
+      todasParticipacoesCache.forEach(p => {
+        if (p.torneios?.data && !mapaTorneios.has(p.torneio_id)) {
+          mapaTorneios.set(p.torneio_id, {
+            id: p.torneio_id,
+            nome: p.torneios.nome || "Torneio",
+            data: p.torneios.data.split("T")[0]
+          });
+        }
+      });
+
+      // Filtra torneios até a data escolhida, ordena do mais recente para o mais antigo e pega os 4 últimos
+      const ultimos4 = Array.from(mapaTorneios.values())
+        .filter(t => t.data <= dataLimite)
+        .sort((a, b) => {
+          if (b.data !== a.data) return b.data.localeCompare(a.data);
+          return Number(b.id) - Number(a.id);
+        })
+        .slice(0, 4);
+
+      const idsUltimos4 = new Set(ultimos4.map(t => t.id));
+
+      // Exibe quais são os 4 torneios considerados
+      if (ultimos4.length === 0) {
+        chipsEl.innerHTML = `<span style="font-size: 13px; color: var(--muted);">Nenhum torneio encontrado até ${formatarDataBR(dataLimite)}.</span>`;
+      } else {
+        chipsEl.innerHTML = ultimos4
+          .map(t => `<div class="tournament-chip"><span>${formatarDataBR(t.data)}</span>${t.nome}</div>`)
+          .join("");
+      }
+
+      // Soma os pontos apenas desses 4 torneios
+      const mapaJogadores = new Map();
+      todasParticipacoesCache.forEach(p => {
+        if (!idsUltimos4.has(p.torneio_id)) return;
+
+        const id = p.jogador_id;
+        const atual = mapaJogadores.get(id) || {
+          jogador_id: id,
+          nome: p.perfis?.nome || "Jogador",
+          total_torneios: 0,
+          total_pontos: 0
+        };
+        atual.total_torneios += 1;
+        atual.total_pontos += Number(p.pontos || 0);
+        mapaJogadores.set(id, atual);
+      });
+
+      const listaUltimos4 = Array.from(mapaJogadores.values()).sort((a, b) => {
+        if (b.total_pontos !== a.total_pontos) return b.total_pontos - a.total_pontos;
+        if (b.total_torneios !== a.total_torneios) return b.total_torneios - a.total_torneios;
+        return a.nome.localeCompare(b.nome);
+      });
+
+      tbody.innerHTML = "";
+
+      if (listaUltimos4.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="4" style="text-align: center; color: var(--muted); padding: 24px;">
+              Nenhuma pontuação registrada nos últimos 4 torneios até ${formatarDataBR(dataLimite)}.
+            </td>
+          </tr>
+        `;
+      } else {
+        listaUltimos4.forEach((jogador, index) => {
+          const pos = index + 1;
+          const classeRank = pos <= 3 ? `rank-${pos}` : "";
+          const ehUsuarioLogado = perfilAtual && jogador.jogador_id === perfilAtual.id;
+
+          tbody.innerHTML += `
+            <tr class="${ehUsuarioLogado ? 'highlight-me' : ''}">
+              <td><span class="rank-badge ${classeRank}">${pos}º</span></td>
+              <td>${jogador.nome} ${ehUsuarioLogado ? '<span style="font-size:12px; color:var(--primary-hover);">(Você)</span>' : ''}</td>
+              <td>${jogador.total_torneios}</td>
+              <td style="text-align: right;"><span class="pts-pill">${jogador.total_pontos} pts</span></td>
+            </tr>
+          `;
+        });
+      }
+
+      // Barra de resumo individual do jogador logado
+      if (perfilAtual) {
+        const minhaPos = listaUltimos4.findIndex(j => j.jogador_id === perfilAtual.id);
+
+        if (minhaPos >= 0) {
+          const meusDados = listaUltimos4[minhaPos];
+          resumoEl.innerHTML = `
+            <span>Sua posição nos últimos ${ultimos4.length} torneios (até ${formatarDataBR(dataLimite)}): <strong>${minhaPos + 1}º Lugar</strong> (${meusDados.total_torneios} jogado${meusDados.total_torneios === 1 ? '' : 's'})</span>
+            <span class="pts-pill">${meusDados.total_pontos} pts</span>
+          `;
+        } else {
+          resumoEl.innerHTML = `
+            <span style="color: var(--muted);">Você não pontuou nos últimos ${ultimos4.length} torneios até ${formatarDataBR(dataLimite)}.</span>
+            <span class="pts-pill">0 pts</span>
+          `;
+        }
+        resumoEl.classList.remove("hidden");
+      } else {
+        resumoEl.classList.add("hidden");
+      }
+
+      document.getElementById("loading-ultimos4").classList.add("hidden");
+      document.getElementById("tabela-ultimos4").classList.remove("hidden");
     }
 
     function renderizarTabelaRanking() {
@@ -957,6 +1154,7 @@
 
         if (perfilAtual) {
           tabPerfil.classList.remove("hidden");
+          renderizarTabelaUltimos4();
           renderizarTabelaRanking();
           renderizarTabelaMensal();
           await carregarDadosJogador();
