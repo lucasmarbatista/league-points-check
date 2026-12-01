@@ -219,11 +219,17 @@
 
       if (!nome || !email || !password) return mostrarAlerta("Preencha todos os campos.");
 
-      const { data, error } = await db.auth.signUp({ email, password });
+      const { data, error } = await db.auth.signUp({
+        email,
+        password,
+        options: {
+          data: { nome: nome }
+        }
+      });
+
       if (error) return mostrarAlerta("Erro ao cadastrar: " + error.message);
 
       if (data.user) {
-        await db.from("perfis").insert([{ id: data.user.id, nome: nome, is_admin: false }]);
         mostrarAlerta("Conta criada! Redirecionando...", "ok");
         setTimeout(() => { window.location.href = "ranking.html"; }, 1000);
       }
