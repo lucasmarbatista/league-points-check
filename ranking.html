@@ -423,17 +423,20 @@
       const tabPerfil = document.getElementById("btn-tab-perfil");
       const tabAdmin = document.getElementById("btn-tab-admin");
 
-      if (usuarioAtual && perfilAtual) {
+      if (usuarioAtual) {
         btnLogin.classList.add("hidden");
         btnLogout.classList.remove("hidden");
         userChip.classList.remove("hidden");
         tabPerfil.classList.remove("hidden");
 
-        userChip.innerHTML = `${perfilAtual.nome} ${perfilAtual.is_admin ? '<span class="admin-tag">ADMIN</span>' : ''}`;
+        const nomeExibicao = perfilAtual ? perfilAtual.nome : usuarioAtual.email;
+        const ehAdmin = perfilAtual && perfilAtual.is_admin;
+
+        userChip.innerHTML = `${nomeExibicao} ${ehAdmin ? '<span class="admin-tag">ADMIN</span>' : ''}`;
         renderizarTabelaRanking();
         await carregarDadosJogador();
 
-        if (perfilAtual.is_admin) {
+        if (ehAdmin) {
           tabAdmin.classList.remove("hidden");
           await carregarDadosAdmin();
         }
