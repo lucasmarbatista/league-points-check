@@ -387,6 +387,12 @@
       setTimeout(() => el.classList.add("hidden"), 5000);
     }
 
+    function formatarDataBR(dataISO) {
+      if (!dataISO) return "-";
+      const [ano, mes, dia] = dataISO.split("-");
+      return `${dia}/${mes}/${ano}`;
+    }
+
     function trocarAba(aba) {
       ["ranking", "perfil", "admin"].forEach(nome => {
         document.getElementById(`sec-${nome}`).classList.add("hidden");
@@ -517,7 +523,7 @@
 
       const { data: torneios } = await db.from("torneios").select("*").order("id", { ascending: false });
       document.getElementById("adm-select-torneio").innerHTML = (torneios || [])
-        .map(t => `<option value="${t.id}">${t.data} — ${t.nome}</option>`).join("");
+        .map(t => `<option value="${t.id}">${formatarDataBR(t.data)} — ${t.nome}</option>`).join("");
 
       const { data: jogadores } = await db.from("perfis").select("id, nome").order("nome");
       const selJogador = document.getElementById("adm-select-jogador");
