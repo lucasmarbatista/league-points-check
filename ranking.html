@@ -547,10 +547,12 @@
         <div class="card">
           <div class="card-header">
             <h2>1. Cadastrar Jogador</h2>
-            <p>Adicione participantes pelo nome sem precisar de conta.</p>
+            <p>Adicione participantes pelo nome e ID sem precisar de conta.</p>
           </div>
           <label>Nome ou Nick do Jogador</label>
-          <input type="text" id="adm-jogador-nome" placeholder="Ex: João Silva">
+          <input type="text" id="adm-jogador-nome" placeholder="Ex: Ricardo Silva">
+          <label>ID do Jogador (opcional)</label>
+          <input type="text" id="adm-jogador-id" placeholder="Ex: 123456">
           <button class="btn" style="width:100%;" onclick="criarJogador()">Adicionar Jogador</button>
         </div>
 
@@ -602,10 +604,14 @@
         <select id="adm-edit-select-jogador" onchange="carregarDetalhesJogadorEdicao()"></select>
 
         <div id="adm-edit-box" class="hidden">
-          <div class="grid-2">
+          <div class="grid-3" style="grid-template-columns: 1fr 1fr 1fr;">
             <div>
               <label>Nome / Nick de Exibição</label>
               <input type="text" id="adm-edit-nome">
+            </div>
+            <div>
+              <label>ID do Jogador</label>
+              <input type="text" id="adm-edit-player-id" placeholder="Sem ID">
             </div>
             <div>
               <label>Permissão no Sistema</label>
@@ -952,6 +958,7 @@
         if (perfilAtual) {
           tabPerfil.classList.remove("hidden");
           renderizarTabelaRanking();
+          renderizarTabelaMensal();
           await carregarDadosJogador();
         }
 
@@ -1002,16 +1009,15 @@
     }
 
     function formatarRotuloJogador(j) {
-      if (j.user_id) {
-        return `${j.nome} (${j.email || "Conta vinculada"})`;
-      }
-      return `${j.nome} [Sem conta]`;
+      const tagId = j.player_id ? `ID: ${j.player_id}` : "Sem ID";
+      const tagConta = j.user_id ? (j.email || "Conta vinculada") : "Sem conta";
+      return `${j.nome} (${tagId} • ${tagConta})`;
     }
 
     async function carregarDadosAdmin(selecionarJogadorId = null) {
       document.getElementById("adm-torneio-data").valueAsDate = new Date();
 
-      // 1. Carrega torneios e preenche os seletores de lançamento e edição
+      // 1. Carrega torneios
       const { data: torneios } = await db
         .from("torneios")
         .select("*")
@@ -1027,10 +1033,10 @@
       document.getElementById("adm-edit-select-torneio").innerHTML = opcoesTorneios;
       carregarDetalhesTorneioEdicao();
 
-      // 2. Carrega jogadores e preenche os seletores de lançamento, edição e mesclagem
+      // 2. Carrega jogadores
       const { data: jogadores } = await db
         .from("perfis")
-        .select("id, nome, email, user_id, is_admin")
+        .select("id, nome, email, player_id, user_id, is_admin")
         .order("nome");
 
       listaJogadoresCache = jogadores || [];
@@ -1064,75 +1070,6 @@
       }
 
       await carregarDetalhesJogadorEdicao();
-    }
-
-    async function carregarDetalhesJogadorEdicao() {
-      const jogadorId = document.getElementById("adm-edit-select-jogador").value;
-      const box = document.getElementById("adm-edit-box");
-      const jogador = listaJogadoresCache.find(j => j.id === jogadorId);
-
-      if (!jogador) {
-        box.classList.add("hidden");
-        return;
-      }
-
-      box.classList.remove("hidden");
-      document.getElementById("adm-edit-nome").value = jogador.nome;
-      document.getElementById("adm-edit-admin").value = jogador.is_admin ? "true" : "false";
-
-      const { data: parts } = await db
-        .from("participacoes")
-        .select("id, pontos, torneios(nome, data)")
-        .eq("jogador_id", jogadorId)
-        .order("id", { ascending: false });
-
-      const tbody = document.getElementById("adm-edit-participacoes");
-      tbody.innerHTML = "";
-
-      if (!parts || parts.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="4" style="color: var(--muted);">Nenhuma participação registrada para este jogador.</td></tr>`;
-        return;
-      }
-
-      parts.forEach(p => {
-        tbody.innerHTML += `
-          <tr>
-            <td>${formatarDataBR(p.torneios?.data)}</td>
-            <td>${p.torneios?.nome || "-"}</td>
-            <td>
-              <input type="number" id="edit-pts-${p.id}" class="inline-pts" value="${p.pontos}" min="0">
-            </td>
-            <td style="text-align: right; white-space: nowrap;">
-              <button class="btn btn-sm" onclick="atualizarParticipacao(${p.id})">Salvar</button>
-              <button class="btn btn-sm btn-danger" onclick="excluirParticipacao(${p.id})">Excluir</button>
-            </td>
-          </tr>
-        `;
-      });
-    }
-
-    async function salvarEdicaoJogador() {
-      const jogadorId = document.getElementById("adm-edit-select-jogador").value;
-      const novoNome = document.getElementById("adm-edit-nome").value.trim();
-      const novoAdmin = document.getElementById("adm-edit-admin").value === "true";
-
-      if (!novoNome) return mostrarAlerta("O nome não pode ficar vazio.", "err");
-
-      if (perfilAtual && jogadorId === perfilAtual.id && !novoAdmin) {
-        return mostrarAlerta("Você não pode remover sua própria permissão de administrador.", "err");
-      }
-
-      const { error } = await db
-        .from("perfis")
-        .update({ nome: novoNome, is_admin: novoAdmin })
-        .eq("id", jogadorId);
-
-      if (error) return mostrarAlerta("Erro ao atualizar jogador: " + error.message, "err");
-
-      mostrarAlerta("Dados do jogador atualizados!");
-      await carregarRanking();
-      await verificarSessao();
-      await carregarDadosAdmin(jogadorId);
     }
 
     async function excluirJogador() {
@@ -1212,28 +1149,32 @@
     }
 
     async function criarJogador() {
-      const input = document.getElementById("adm-jogador-nome");
-      const nome = input.value.trim();
+      const inputNome = document.getElementById("adm-jogador-nome");
+      const inputId = document.getElementById("adm-jogador-id");
+      const nome = inputNome.value.trim();
+      const player_id = inputId.value.trim() || null;
+
       if (!nome) return mostrarAlerta("Digite o nome do jogador.", "err");
 
-      const { data: existentes } = await db
-        .from("perfis")
-        .select("id")
-        .ilike("nome", nome);
-
-      if (existentes && existentes.length > 0) {
-        return mostrarAlerta("Já existe um participante cadastrado com esse nome.", "err");
+      if (player_id) {
+        const duplicado = listaJogadoresCache.find(
+          j => j.player_id && j.player_id.toLowerCase() === player_id.toLowerCase()
+        );
+        if (duplicado) {
+          return mostrarAlerta(`Já existe um jogador com o ID "${player_id}" (${duplicado.nome}).`, "err");
+        }
       }
 
       const { data, error } = await db
         .from("perfis")
-        .insert([{ nome, is_admin: false }])
+        .insert([{ nome, player_id, is_admin: false }])
         .select()
         .single();
 
       if (error) return mostrarAlerta("Erro ao adicionar jogador: " + error.message, "err");
 
-      input.value = "";
+      inputNome.value = "";
+      inputId.value = "";
       mostrarAlerta(`Jogador "${nome}" adicionado com sucesso!`);
       await carregarRanking();
       await carregarDadosAdmin(data?.id);
@@ -1250,6 +1191,86 @@
       document.getElementById("adm-torneio-nome").value = "";
       mostrarAlerta("Torneio cadastrado com sucesso!");
       await carregarDadosAdmin();
+    }
+
+    async function carregarDetalhesJogadorEdicao() {
+      const jogadorId = document.getElementById("adm-edit-select-jogador").value;
+      const box = document.getElementById("adm-edit-box");
+      const jogador = listaJogadoresCache.find(j => j.id === jogadorId);
+
+      if (!jogador) {
+        box.classList.add("hidden");
+        return;
+      }
+
+      box.classList.remove("hidden");
+      document.getElementById("adm-edit-nome").value = jogador.nome;
+      document.getElementById("adm-edit-player-id").value = jogador.player_id || "";
+      document.getElementById("adm-edit-admin").value = jogador.is_admin ? "true" : "false";
+
+      const { data: parts } = await db
+        .from("participacoes")
+        .select("id, pontos, torneios(nome, data)")
+        .eq("jogador_id", jogadorId)
+        .order("id", { ascending: false });
+
+      const tbody = document.getElementById("adm-edit-participacoes");
+      tbody.innerHTML = "";
+
+      if (!parts || parts.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="4" style="color: var(--muted);">Nenhuma participação registrada para este jogador.</td></tr>`;
+        return;
+      }
+
+      parts.forEach(p => {
+        tbody.innerHTML += `
+          <tr>
+            <td>${formatarDataBR(p.torneios?.data)}</td>
+            <td>${p.torneios?.nome || "-"}</td>
+            <td>
+              <input type="number" id="edit-pts-${p.id}" class="inline-pts" value="${p.pontos}" min="0">
+            </td>
+            <td style="text-align: right; white-space: nowrap;">
+              <button class="btn btn-sm" onclick="atualizarParticipacao(${p.id})">Salvar</button>
+              <button class="btn btn-sm btn-danger" onclick="excluirParticipacao(${p.id})">Excluir</button>
+            </td>
+          </tr>
+        `;
+      });
+    }
+
+    async function salvarEdicaoJogador() {
+      const jogadorId = document.getElementById("adm-edit-select-jogador").value;
+      const novoNome = document.getElementById("adm-edit-nome").value.trim();
+      const novoPlayerId = document.getElementById("adm-edit-player-id").value.trim() || null;
+      const novoAdmin = document.getElementById("adm-edit-admin").value === "true";
+
+      if (!novoNome) return mostrarAlerta("O nome não pode ficar vazio.", "err");
+
+      if (perfilAtual && jogadorId === perfilAtual.id && !novoAdmin) {
+        return mostrarAlerta("Você não pode remover sua própria permissão de administrador.", "err");
+      }
+
+      if (novoPlayerId) {
+        const duplicado = listaJogadoresCache.find(
+          j => j.id !== jogadorId && j.player_id && j.player_id.toLowerCase() === novoPlayerId.toLowerCase()
+        );
+        if (duplicado) {
+          return mostrarAlerta(`O ID "${novoPlayerId}" já pertence ao jogador "${duplicado.nome}".`, "err");
+        }
+      }
+
+      const { error } = await db
+        .from("perfis")
+        .update({ nome: novoNome, player_id: novoPlayerId, is_admin: novoAdmin })
+        .eq("id", jogadorId);
+
+      if (error) return mostrarAlerta("Erro ao atualizar jogador: " + error.message, "err");
+
+      mostrarAlerta("Dados do jogador atualizados!");
+      await carregarRanking();
+      await verificarSessao();
+      await carregarDadosAdmin(jogadorId);
     }
 
     function carregarDetalhesTorneioEdicao() {
@@ -1283,6 +1304,7 @@
       if (error) return mostrarAlerta("Erro ao atualizar torneio: " + error.message, "err");
 
       mostrarAlerta("Torneio atualizado com sucesso!");
+      await carregarRanking();
       await carregarDadosAdmin();
       document.getElementById("adm-edit-select-torneio").value = torneioId;
       carregarDetalhesTorneioEdicao();
