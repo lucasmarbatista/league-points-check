@@ -330,6 +330,82 @@
     .alert.ok { background: var(--alert-ok-bg); color: var(--alert-ok-text); border: 1px solid var(--alert-ok-border); }
     .alert.err { background: var(--alert-err-bg); color: var(--alert-err-text); border: 1px solid var(--alert-err-border); }
     .hidden { display: none !important; }
+
+    /* Filtro Anual e Mensal */
+    .filter-panel {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 20px;
+    }
+    .filter-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .year-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .year-group label {
+      margin: 0;
+      white-space: nowrap;
+    }
+    .year-select {
+      width: auto;
+      min-width: 120px;
+      margin: 0;
+      padding: 8px 12px;
+      font-weight: 600;
+    }
+    .months-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 8px;
+    }
+    @media (max-width: 680px) {
+      .months-grid { grid-template-columns: repeat(4, 1fr); }
+    }
+    .month-btn {
+      background: var(--surface);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 8px 6px;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .month-btn:hover {
+      color: var(--text);
+      border-color: var(--primary);
+    }
+    .month-btn.active {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+      box-shadow: 0 2px 6px rgba(99, 102, 241, 0.35);
+    }
+    .my-summary-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      background: var(--highlight-bg);
+      border: 1px solid var(--stat-border);
+      border-radius: 10px;
+      padding: 12px 16px;
+      margin-bottom: 18px;
+      font-size: 14px;
+    }
   </style>
 </head>
 <body>
@@ -355,6 +431,7 @@
 
     <div class="tabs">
       <button id="btn-tab-ranking" class="tab-btn active" onclick="trocarAba('ranking')">Ranking Geral</button>
+      <button id="btn-tab-mensal" class="tab-btn" onclick="trocarAba('mensal')">Ranking Mensal</button>
       <button id="btn-tab-perfil" class="tab-btn hidden" onclick="trocarAba('perfil')">Minha Posição & Torneios</button>
       <button id="btn-tab-admin" class="tab-btn hidden" onclick="trocarAba('admin')">Painel Admin</button>
     </div>
@@ -377,6 +454,55 @@
             </tr>
           </thead>
           <tbody id="corpo-ranking"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ABA 2: RANKING MENSAL -->
+    <section id="sec-mensal" class="card hidden">
+      <div class="card-header">
+        <h2 id="titulo-mensal">Classificação Mensal</h2>
+        <p id="subtitulo-mensal">Selecione o ano e o mês para visualizar a pontuação do período.</p>
+      </div>
+
+      <div class="filter-panel">
+        <div class="filter-top">
+          <div class="year-group">
+            <label for="filtro-ano">Ano:</label>
+            <select id="filtro-ano" class="year-select" onchange="alterarAno()"></select>
+          </div>
+        </div>
+
+        <div class="months-grid" id="grid-meses">
+          <button class="month-btn" data-mes="01" onclick="selecionarMes('01')">Jan</button>
+          <button class="month-btn" data-mes="02" onclick="selecionarMes('02')">Fev</button>
+          <button class="month-btn" data-mes="03" onclick="selecionarMes('03')">Mar</button>
+          <button class="month-btn" data-mes="04" onclick="selecionarMes('04')">Abr</button>
+          <button class="month-btn" data-mes="05" onclick="selecionarMes('05')">Mai</button>
+          <button class="month-btn" data-mes="06" onclick="selecionarMes('06')">Jun</button>
+          <button class="month-btn" data-mes="07" onclick="selecionarMes('07')">Jul</button>
+          <button class="month-btn" data-mes="08" onclick="selecionarMes('08')">Ago</button>
+          <button class="month-btn" data-mes="09" onclick="selecionarMes('09')">Set</button>
+          <button class="month-btn" data-mes="10" onclick="selecionarMes('10')">Out</button>
+          <button class="month-btn" data-mes="11" onclick="selecionarMes('11')">Nov</button>
+          <button class="month-btn" data-mes="12" onclick="selecionarMes('12')">Dez</button>
+        </div>
+      </div>
+
+      <!-- Resumo da posição do jogador logado no mês selecionado -->
+      <div id="resumo-meu-mensal" class="my-summary-bar hidden"></div>
+
+      <div class="table-wrap">
+        <table id="tabela-mensal">
+          <thead>
+            <tr>
+              <th style="width: 80px;">Posição</th>
+              <th>Jogador</th>
+              <th>Torneios</th>
+              <th style="text-align: right;">Pontuação</th>
+            </tr>
+          </thead>
+          <tbody id="corpo-mensal"></tbody>
         </table>
       </div>
     </section>
@@ -609,8 +735,18 @@
       return `${dia}/${mes}/${ano}`;
     }
 
+    let todasParticipacoesCache = [];
+    let mesFiltro = String(new Date().getMonth() + 1).padStart(2, "0");
+    let anoFiltro = String(new Date().getFullYear());
+
+    const NOMES_MESES = {
+      "01": "Janeiro", "02": "Fevereiro", "03": "Março", "04": "Abril",
+      "05": "Maio", "06": "Junho", "07": "Julho", "08": "Agosto",
+      "09": "Setembro", "10": "Outubro", "11": "Novembro", "12": "Dezembro"
+    };
+
     function trocarAba(aba) {
-      ["ranking", "perfil", "admin"].forEach(nome => {
+      ["ranking", "mensal", "perfil", "admin"].forEach(nome => {
         document.getElementById(`sec-${nome}`).classList.add("hidden");
         const btn = document.getElementById(`btn-tab-${nome}`);
         if (btn) btn.classList.remove("active");
@@ -620,14 +756,22 @@
     }
 
     async function carregarRanking() {
-      const { data, error } = await db.from("ranking_geral").select("*");
-      if (error) {
-        document.getElementById("loading-ranking").innerText = "Erro ao carregar ranking: " + error.message;
+      const [resGeral, resParts] = await Promise.all([
+        db.from("ranking_geral").select("*"),
+        db.from("participacoes").select("jogador_id, pontos, perfis(nome), torneios(data)").limit(10000)
+      ]);
+
+      if (resGeral.error) {
+        document.getElementById("loading-ranking").innerText = "Erro ao carregar ranking: " + resGeral.error.message;
         return;
       }
 
-      listaRankingCache = data || [];
+      listaRankingCache = resGeral.data || [];
+      todasParticipacoesCache = resParts.data || [];
+
+      popularSeletorAnos();
       renderizarTabelaRanking();
+      selecionarMes(mesFiltro);
     }
 
     function renderizarTabelaRanking() {
@@ -642,7 +786,7 @@
         tbody.innerHTML += `
           <tr class="${ehUsuarioLogado ? 'highlight-me' : ''}">
             <td><span class="rank-badge ${classeRank}">${pos}º</span></td>
-            <td>${jogador.nome} ${ehUsuarioLogado ? '<span style="font-size:12px; color:var(--primary);">(Você)</span>' : ''}</td>
+            <td>${jogador.nome} ${ehUsuarioLogado ? '<span style="font-size:12px; color:var(--primary-hover);">(Você)</span>' : ''}</td>
             <td>${jogador.total_torneios}</td>
             <td style="text-align: right;"><span class="pts-pill">${jogador.total_pontos} pts</span></td>
           </tr>
@@ -651,6 +795,129 @@
 
       document.getElementById("loading-ranking").classList.add("hidden");
       document.getElementById("tabela-ranking").classList.remove("hidden");
+    }
+
+    function popularSeletorAnos() {
+      const anosSet = new Set([String(new Date().getFullYear())]);
+
+      todasParticipacoesCache.forEach(p => {
+        const dataStr = p.torneios?.data;
+        if (dataStr) {
+          const ano = dataStr.split("T")[0].split("-")[0];
+          if (ano) anosSet.add(ano);
+        }
+      });
+
+      const anosOrdenados = Array.from(anosSet).sort((a, b) => Number(b) - Number(a));
+      const selectAno = document.getElementById("filtro-ano");
+
+      selectAno.innerHTML = anosOrdenados
+        .map(ano => `<option value="${ano}">${ano}</option>`)
+        .join("");
+
+      if (!anosSet.has(anoFiltro)) {
+        anoFiltro = anosOrdenados[0];
+      }
+      selectAno.value = anoFiltro;
+    }
+
+    function selecionarMes(mes) {
+      mesFiltro = mes;
+
+      document.querySelectorAll("#grid-meses .month-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.mes === mes);
+      });
+
+      renderizarTabelaMensal();
+    }
+
+    function alterarAno() {
+      anoFiltro = document.getElementById("filtro-ano").value;
+      renderizarTabelaMensal();
+    }
+
+    function renderizarTabelaMensal() {
+      const titulo = document.getElementById("titulo-mensal");
+      const subtitulo = document.getElementById("subtitulo-mensal");
+      const resumoEl = document.getElementById("resumo-meu-mensal");
+      const tbody = document.getElementById("corpo-mensal");
+
+      titulo.innerText = `Classificação Mensal — ${NOMES_MESES[mesFiltro]} de ${anoFiltro}`;
+      subtitulo.innerText = `Pontos conquistados nos torneios realizados em ${NOMES_MESES[mesFiltro].toLowerCase()}/${anoFiltro}.`;
+
+      const mapaJogadores = new Map();
+
+      todasParticipacoesCache.forEach(p => {
+        const dataStr = p.torneios?.data;
+        if (!dataStr) return;
+
+        const [ano, mes] = dataStr.split("T")[0].split("-");
+        if (ano === anoFiltro && mes === mesFiltro) {
+          const id = p.jogador_id;
+          const atual = mapaJogadores.get(id) || {
+            jogador_id: id,
+            nome: p.perfis?.nome || "Jogador",
+            total_torneios: 0,
+            total_pontos: 0
+          };
+          atual.total_torneios += 1;
+          atual.total_pontos += Number(p.pontos || 0);
+          mapaJogadores.set(id, atual);
+        }
+      });
+
+      const listaMensal = Array.from(mapaJogadores.values()).sort((a, b) => {
+        if (b.total_pontos !== a.total_pontos) return b.total_pontos - a.total_pontos;
+        if (b.total_torneios !== a.total_torneios) return b.total_torneios - a.total_torneios;
+        return a.nome.localeCompare(b.nome);
+      });
+
+      tbody.innerHTML = "";
+
+      if (listaMensal.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="4" style="text-align: center; color: var(--muted); padding: 24px;">
+              Nenhum torneio pontuado em ${NOMES_MESES[mesFiltro]} de ${anoFiltro}.
+            </td>
+          </tr>
+        `;
+      } else {
+        listaMensal.forEach((jogador, index) => {
+          const pos = index + 1;
+          const classeRank = pos <= 3 ? `rank-${pos}` : "";
+          const ehUsuarioLogado = perfilAtual && jogador.jogador_id === perfilAtual.id;
+
+          tbody.innerHTML += `
+            <tr class="${ehUsuarioLogado ? 'highlight-me' : ''}">
+              <td><span class="rank-badge ${classeRank}">${pos}º</span></td>
+              <td>${jogador.nome} ${ehUsuarioLogado ? '<span style="font-size:12px; color:var(--primary-hover);">(Você)</span>' : ''}</td>
+              <td>${jogador.total_torneios}</td>
+              <td style="text-align: right;"><span class="pts-pill">${jogador.total_pontos} pts</span></td>
+            </tr>
+          `;
+        });
+      }
+
+      if (perfilAtual) {
+        const minhaPos = listaMensal.findIndex(j => j.jogador_id === perfilAtual.id);
+
+        if (minhaPos >= 0) {
+          const meusDados = listaMensal[minhaPos];
+          resumoEl.innerHTML = `
+            <span>Sua posição em ${NOMES_MESES[mesFiltro]}/${anoFiltro}: <strong>${minhaPos + 1}º Lugar</strong> (${meusDados.total_torneios} torneio${meusDados.total_torneios === 1 ? '' : 's'})</span>
+            <span class="pts-pill">${meusDados.total_pontos} pts</span>
+          `;
+        } else {
+          resumoEl.innerHTML = `
+            <span style="color: var(--muted);">Você não possui pontuação registrada em ${NOMES_MESES[mesFiltro]}/${anoFiltro}.</span>
+            <span class="pts-pill">0 pts</span>
+          `;
+        }
+        resumoEl.classList.remove("hidden");
+      } else {
+        resumoEl.classList.add("hidden");
+      }
     }
 
     async function verificarSessao() {
