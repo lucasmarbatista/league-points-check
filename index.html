@@ -12,6 +12,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
+
     :root {
       color-scheme: dark;
       --primary: #6366f1;
@@ -74,17 +75,13 @@
     }
 
     .header-box { text-align: center; margin-bottom: 24px; }
-    .logo {
-      background: var(--primary);
-      color: #ffffff;
-      width: 46px;
-      height: 46px;
-      border-radius: 12px;
-      display: inline-grid;
-      place-items: center;
-      font-size: 22px;
+    .logo-img {
+      width: 284px;
+      height: auto;
+      object-fit: contain;
+      border-radius: 14px;
       margin-bottom: 12px;
-      box-shadow: 0 4px 12px rgba(99, 102, 241, 0.35);
+      display: inline-block;
     }
     .header-box h1 { margin: 0; font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
     .header-box p { margin: 6px 0 0; font-size: 14px; color: var(--muted); }
@@ -176,7 +173,7 @@
 
   <div class="auth-card">
     <div class="header-box">
-      <div class="logo">🏆</div>
+      <img src="images/leitura-logo.png" alt="Logo da Liga" class="logo-img">
       <h1>Liga & Ranking</h1>
       <p>Acesse sua conta para acompanhar seus torneios</p>
     </div>
