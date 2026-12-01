@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Liga & Ranking de Torneios</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root { --primary: #2563eb; --bg: #f8fafc; --card: #ffffff; --text: #1e293b; --border: #e2e8f0; }
+    body { font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); max-width: 850px; margin: 0 auto; padding: 20px 16px; }
+    header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 24px; padding-bottom: 16px; border-bottom: 2px solid var(--border); }
+    h1, h2, h3 { margin: 0 0 12px 0; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 20px; margin-bottom: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+    .tabs { display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; }
+    button { background: var(--primary); color: white; border: none; padding: 10px 16px; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 14px; }
+    button:hover { opacity: 0.9; }
+    button.secondary { background: #e2e8f0; color: var(--text); }
+    button.danger { background: #dc2626; }
+    input, select { width: 100%; padding: 10px; margin: 6px 0 14px 0; border: 1px solid var(--border); border-radius: 6px; box-sizing: border-box; font-size: 14px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+    th, td { border-bottom: 1px solid var(--border); padding: 12px 10px; text-align: left; }
+    th { background: #f1f5f9; font-weight: 600; }
+    .badge { background: #dbeafe; color: #1e40af; padding: 3px 8px; border-radius: 12px; font-size: 12px; font-weight: 600; }
+    .badge-admin { background: #fef3c7; color: #92400e; }
+    .hidden { display: none !important; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media (max-width: 600px) { .grid-2 { grid-template-columns: 1fr; } }
+    .msg { padding: 10px; border-radius: 6px; margin-bottom: 12px; font-size: 14px; }
+    .msg.ok { background: #dcfce7; color: #166534; }
+    .msg.err { background: #fee2e2; color: #991b1b; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div>
+      <h1>Ranking da Liga</h1>
+      <span id="user-status" style="font-size: 14px; color: #64748b;">Visitante</span>
+    </div>
+    <div>
+      <button id="btn-abrir-login" onclick="mostrarSecao('auth')">Entrar / Criar Conta</button>
+      <button id="btn-sair" class="secondary hidden" onclick="fazerLogout()">Sair</button>
+    </div>
+  </header>
+
+  <div class="tabs">
+    <button class="secondary" onclick="mostrarSecao('ranking')">Ranking Geral</button>
+    <button id="tab-perfil" class="secondary hidden" onclick="mostrarSecao('perfil')">Minha Conta & Histórico</button>
+    <button id="tab-admin" class="secondary hidden" onclick="mostrarSecao('admin')">Painel Admin</button>
+  </div>
+
+  <div id="alerta" class="msg hidden"></div>
+
+  <!-- SEÇÃO 1: RANKING GERAL (PÚBLICO) -->
+  <section id="sec-ranking" class="card">
+    <h2>Classificação Geral</h2>
+    <p id="loading-ranking">Carregando classificação...</p>
+    <table id="tabela-ranking" class="hidden">
+      <thead>
+        <tr>
+          <th>Posição</th>
+          <th>Jogador</th>
+          <th>Torneios</th>
+          <th>Pontos Totais</th>
+        </tr>
+      </thead>
+      <tbody id="corpo-ranking"></tbody>
+    </table>
+  </section>
+
+  <!-- SEÇÃO 2: LOGIN E CADASTRO -->
+  <section id="sec-auth" class="card hidden">
+    <div class="grid-2">
+      <div>
+        <h3>Entrar na Conta</h3>
+        <label>E-mail</label>
+        <input type="email" id="login-email" placeholder="seu@email.com">
+        <label>Senha</label>
+        <input type="password" id="login-senha" placeholder="******">
+        <button onclick="fazerLogin()">Entrar</button>
+      </div>
+      <div>
+        <h3>Criar Nova Conta</h3>
+        <label>Nome / Nick de Jogador</label>
+        <input type="text" id="cad-nome" placeholder="Ex: Lucas Marins">
+        <label>E-mail</label>
+        <input type="email" id="cad-email" placeholder="seu@email.com">
+        <label>Senha (mínimo 6 caracteres)</label>
+        <input type="password" id="cad-senha" placeholder="******">
+        <button onclick="fazerCadastro()">Cadastrar</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- SEÇÃO 3: ÁREA DO JOGADOR LOGADO -->
+  <section id="sec-perfil" class="card hidden">
+    <h2 id="perfil-titulo">Meu Desempenho</h2>
+    <div class="grid-2" style="margin-bottom: 20px;">
+      <div class="card" style="margin:0; background:#f8fafc;">
+        <span style="font-size:13px; color:#64748b;">Posição Atual</span>
+        <h2 id="meu-rank" style="margin-top:4px;">-</h2>
+      </div>
+      <div class="card" style="margin:0; background:#f8fafc;">
+        <span style="font-size:13px; color:#64748b;">Pontuação Acumulada</span>
+        <h2 id="meus-pontos" style="margin-top:4px;">0 pts</h2>
+      </div>
+    </div>
+
+    <h3>Torneios que Participei</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>Data</th>
+          <th>Torneio</th>
+          <th>Pontos Ganhos</th>
+        </tr>
+      </thead>
+      <tbody id="corpo-historico"></tbody>
+    </table>
+  </section>
+
+  <!-- SEÇÃO 4: PAINEL ADMINISTRATIVO -->
+  <section id="sec-admin" class="card hidden">
+    <h2>Administração de Torneios</h2>
+
+    <div class="grid-2">
+      <!-- Criar Torneio -->
+      <div class="card" style="background:#f8fafc;">
+        <h3>1. Criar Novo Torneio</h3>
+        <label>Nome do Torneio</label>
+        <input type="text" id="adm-torneio-nome" placeholder="Ex: Liga Semanal #01">
+        <label>Data</label>
+        <input type="date" id="adm-torneio-data">
+        <button onclick="criarTorneio()">Salvar Torneio</button>
+      </div>
+
+      <!-- Lançar Pontos -->
+      <div class="card" style="background:#f8fafc;">
+        <h3>2. Lançar Pontuação</h3>
+        <label>Selecione o Torneio</label>
+        <select id="adm-select-torneio"></select>
+
+        <label>Selecione o Jogador</label>
+        <select id="adm-select-jogador"></select>
+
+        <label>Pontos Ganhos neste Torneio</label>
+        <input type="number" id="adm-pontos" value="3" min="0">
+        <button onclick="lancarPontos()">Adicionar Pontos</button>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    // ==========================================
+    // CONFIGURAÇÃO DO SUPABASE (PREENCHA AQUI)
+    // ==========================================
+    const SUPABASE_URL = "COLE_SUA_PROJECT_URL_AQUI";
+    const SUPABASE_KEY = "COLE_SUA_ANON_KEY_AQUI";
+    const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    let usuarioAtual = null;
+    let perfilAtual = null;
+    let listaRankingCache = [];
+
+    function mostrarAlerta(texto, tipo = "ok") {
+      const el = document.getElementById("alerta");
+      el.innerText = texto;
+      el.className = `msg ${tipo}`;
+      el.classList.remove("hidden");
+      setTimeout(() => el.classList.add("hidden"), 5000);
+    }
+
+    function mostrarSecao(nome) {
+      ["ranking", "auth", "perfil", "admin"].forEach(sec => {
+        document.getElementById(`sec-${sec}`).classList.add("hidden");
+      });
+      document.getElementById(`sec-${nome}`).classList.remove("hidden");
+    }
+
+    // 1. CARREGAR RANKING GERAL
+    async function carregarRanking() {
+      const { data, error } = await db.from("ranking_geral").select("*");
+      if (error) {
+        document.getElementById("loading-ranking").innerText = "Erro ao carregar ranking: " + error.message;
+        return;
+      }
+
+      listaRankingCache = data || [];
+      const tbody = document.getElementById("corpo-ranking");
+      tbody.innerHTML = "";
+
+      listaRankingCache.forEach((jogador, index) => {
+        tbody.innerHTML += `
+          <tr>
+            <td><strong>${index + 1}º</strong></td>
+            <td>${jogador.nome}</td>
+            <td>${jogador.total_torneios}</td>
+            <td><span class="badge">${jogador.total_pontos} pts</span></td>
+          </tr>
+        `;
+      });
+
+      document.getElementById("loading-ranking").classList.add("hidden");
+      document.getElementById("tabela-ranking").classList.remove("hidden");
+    }
+
+    // 2. AUTENTICAÇÃO
+    async function fazerCadastro() {
+      const nome = document.getElementById("cad-nome").value.trim();
+      const email = document.getElementById("cad-email").value.trim();
+      const password = document.getElementById("cad-senha").value;
+
+      if (!nome || !email || !password) return mostrarAlerta("Preencha todos os campos.", "err");
+
+      const { data, error } = await db.auth.signUp({ email, password });
+      if (error) return mostrarAlerta("Erro no cadastro: " + error.message, "err");
+
+      if (data.user) {
+        await db.from("perfis").insert([{ id: data.user.id, nome: nome, is_admin: false }]);
+        mostrarAlerta("Conta criada com sucesso! Fazendo login...");
+        await verificarSessao();
+        mostrarSecao("ranking");
+      }
+    }
+
+    async function fazerLogin() {
+      const email = document.getElementById("login-email").value.trim();
+      const password = document.getElementById("login-senha").value;
+
+      const { error } = await db.auth.signInWithPassword({ email, password });
+      if (error) return mostrarAlerta("Erro ao entrar: " + error.message, "err");
+
+      mostrarAlerta("Login realizado!");
+      await verificarSessao();
+      mostrarSecao("ranking");
+    }
+
+    async function fazerLogout() {
+      await db.auth.signOut();
+      usuarioAtual = null;
+      perfilAtual = null;
+      atualizarInterfaceUsuario();
+      mostrarSecao("ranking");
+    }
+
+    async function verificarSessao() {
+      const { data: { session } } = await db.auth.getSession();
+      usuarioAtual = session?.user || null;
+
+      if (usuarioAtual) {
+        const { data } = await db.from("perfis").select("*").eq("id", usuarioAtual.id).single();
+        perfilAtual = data;
+      } else {
+        perfilAtual = null;
+      }
+      atualizarInterfaceUsuario();
+    }
+
+    async function atualizarInterfaceUsuario() {
+      const btnLogin = document.getElementById("btn-abrir-login");
+      const btnSair = document.getElementById("btn-sair");
+      const tabPerfil = document.getElementById("tab-perfil");
+      const tabAdmin = document.getElementById("tab-admin");
+      const status = document.getElementById("user-status");
+
+      if (usuarioAtual && perfilAtual) {
+        btnLogin.classList.add("hidden");
+        btnSair.classList.remove("hidden");
+        tabPerfil.classList.remove("hidden");
+        status.innerHTML = `Olá, <strong>${perfilAtual.nome}</strong> ${perfilAtual.is_admin ? '<span class="badge badge-admin">Admin</span>' : ''}`;
+
+        await carregarDadosJogador();
+
+        if (perfilAtual.is_admin) {
+          tabAdmin.classList.remove("hidden");
+          await carregarDadosAdmin();
+        } else {
+          tabAdmin.classList.add("hidden");
+        }
+      } else {
+        btnLogin.classList.remove("hidden");
+        btnSair.classList.add("hidden");
+        tabPerfil.classList.add("hidden");
+        tabAdmin.classList.add("hidden");
+        status.innerText = "Visitante";
+      }
+    }
+
+    // 3. DADOS INDIVIDUAIS DO JOGADOR
+    async function carregarDadosJogador() {
+      const posIndex = listaRankingCache.findIndex(j => j.jogador_id === usuarioAtual.id);
+      const dadosRank = listaRankingCache[posIndex];
+
+      document.getElementById("meu-rank").innerText = posIndex >= 0 ? `${posIndex + 1}º Lugar` : "-";
+      document.getElementById("meus-pontos").innerText = `${dadosRank ? dadosRank.total_pontos : 0} pts`;
+
+      const { data } = await db
+        .from("participacoes")
+        .select("pontos, torneios(nome, data)")
+        .eq("jogador_id", usuarioAtual.id)
+        .order("id", { ascending: false });
+
+      const tbody = document.getElementById("corpo-historico");
+      tbody.innerHTML = "";
+
+      if (!data || data.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="3">Nenhuma participação registrada ainda.</td></tr>`;
+        return;
+      }
+
+      data.forEach(item => {
+        tbody.innerHTML += `
+          <tr>
+            <td>${item.torneios?.data || "-"}</td>
+            <td>${item.torneios?.nome || "-"}</td>
+            <td><strong>+${item.pontos} pts</strong></td>
+          </tr>
+        `;
+      });
+    }
+
+    // 4. FUNÇÕES DO ADMINISTRADOR
+    async function carregarDadosAdmin() {
+      document.getElementById("adm-torneio-data").valueAsDate = new Date();
+
+      const { data: torneios } = await db.from("torneios").select("*").order("id", { ascending: false });
+      const selTorneio = document.getElementById("adm-select-torneio");
+      selTorneio.innerHTML = (torneios || []).map(t => `<option value="${t.id}">${t.data} - ${t.nome}</option>`).join("");
+
+      const { data: jogadores } = await db.from("perfis").select("id, nome").order("nome");
+      const selJogador = document.getElementById("adm-select-jogador");
+      selJogador.innerHTML = (jogadores || []).map(j => `<option value="${j.id}">${j.nome}</option>`).join("");
+    }
+
+    async function criarTorneio() {
+      const nome = document.getElementById("adm-torneio-nome").value.trim();
+      const data = document.getElementById("adm-torneio-data").value;
+      if (!nome || !data) return mostrarAlerta("Informe o nome e a data do torneio.", "err");
+
+      const { error } = await db.from("torneios").insert([{ nome, data }]);
+      if (error) return mostrarAlerta("Erro ao criar torneio: " + error.message, "err");
+
+      document.getElementById("adm-torneio-nome").value = "";
+      mostrarAlerta("Torneio criado com sucesso!");
+      await carregarDadosAdmin();
+    }
+
+    async function lancarPontos() {
+      const torneio_id = document.getElementById("adm-select-torneio").value;
+      const jogador_id = document.getElementById("adm-select-jogador").value;
+      const pontos = Number(document.getElementById("adm-pontos").value);
+
+      if (!torneio_id || !jogador_id) return mostrarAlerta("Selecione o torneio e o jogador.", "err");
+
+      const { error } = await db.from("participacoes").insert([{ torneio_id, jogador_id, pontos }]);
+      if (error) return mostrarAlerta("Erro ao lançar pontos: " + error.message, "err");
+
+      mostrarAlerta("Pontuação adicionada ao jogador!");
+      await carregarRanking();
+      await carregarDadosJogador();
+    }
+
+    // INICIALIZAÇÃO
+    (async () => {
+      await carregarRanking();
+      await verificarSessao();
+    })();
+  </script>
+</body>
+</html>
