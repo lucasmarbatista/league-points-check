@@ -91,6 +91,7 @@
       padding: 4px;
       border-radius: 10px;
       width: fit-content;
+      flex-wrap: wrap;
     }
     .tab-btn {
       background: transparent;
@@ -160,7 +161,10 @@
     .card-header p { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
 
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
-    @media (max-width: 680px) { .grid-2 { grid-template-columns: 1fr; } }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 140px; gap: 16px; align-items: end; }
+    @media (max-width: 680px) {
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    }
 
     .stat-box {
       background: linear-gradient(135deg, #eef2ff 0%, #f8fafc 100%);
@@ -313,9 +317,21 @@
     <!-- ABA 3: PAINEL ADMIN -->
     <section id="sec-admin" class="hidden">
       <div class="grid-2">
+        <!-- 1. Cadastrar Jogador -->
         <div class="card">
           <div class="card-header">
-            <h2>1. Novo Torneio</h2>
+            <h2>1. Cadastrar Jogador</h2>
+            <p>Adicione participantes pelo nome sem precisar de conta.</p>
+          </div>
+          <label>Nome ou Nick do Jogador</label>
+          <input type="text" id="adm-jogador-nome" placeholder="Ex: João Silva">
+          <button class="btn" style="width:100%;" onclick="criarJogador()">Adicionar Jogador</button>
+        </div>
+
+        <!-- 2. Novo Torneio -->
+        <div class="card">
+          <div class="card-header">
+            <h2>2. Novo Torneio</h2>
             <p>Cadastre o evento antes de lançar os pontos.</p>
           </div>
           <label>Nome do Torneio</label>
@@ -324,22 +340,29 @@
           <input type="date" id="adm-torneio-data">
           <button class="btn" style="width:100%;" onclick="criarTorneio()">Criar Torneio</button>
         </div>
+      </div>
 
-        <div class="card">
-          <div class="card-header">
-            <h2>2. Lançar Pontuação</h2>
-            <p>Vincule os pontos obtidos por um participante.</p>
-          </div>
-          <label>Torneio</label>
-          <select id="adm-select-torneio"></select>
-
-          <label>Participante</label>
-          <select id="adm-select-jogador"></select>
-
-          <label>Pontos Conquistados</label>
-          <input type="number" id="adm-pontos" value="3" min="0">
-          <button class="btn" style="width:100%;" onclick="lancarPontos()">Registrar Pontos</button>
+      <!-- 3. Lançar Pontuação -->
+      <div class="card">
+        <div class="card-header">
+          <h2>3. Lançar Pontuação</h2>
+          <p>Selecione o torneio, o participante e os pontos conquistados.</p>
         </div>
+        <div class="grid-3">
+          <div>
+            <label>Torneio</label>
+            <select id="adm-select-torneio"></select>
+          </div>
+          <div>
+            <label>Participante</label>
+            <select id="adm-select-jogador"></select>
+          </div>
+          <div>
+            <label>Pontos</label>
+            <input type="number" id="adm-pontos" value="3" min="0">
+          </div>
+        </div>
+        <button class="btn" style="width:100%;" onclick="lancarPontos()">Registrar Pontos</button>
       </div>
     </section>
   </main>
@@ -392,7 +415,7 @@
       listaRankingCache.forEach((jogador, index) => {
         const pos = index + 1;
         const classeRank = pos <= 3 ? `rank-${pos}` : "";
-        const ehUsuarioLogado = usuarioAtual && jogador.jogador_id === usuarioAtual.id;
+        const ehUsuarioLogado = perfilAtual && jogador.jogador_id === perfilAtual.id;
 
         tbody.innerHTML += `
           <tr class="${ehUsuarioLogado ? 'highlight-me' : ''}">
@@ -413,7 +436,11 @@
       usuarioAtual = session?.user || null;
 
       if (usuarioAtual) {
-        const { data } = await db.from("perfis").select("*").eq("id", usuarioAtual.id).single();
+        const { data } = await db
+          .from("perfis")
+          .select("*")
+          .eq("user_id", usuarioAtual.id)
+          .maybeSingle();
         perfilAtual = data;
       }
 
@@ -427,14 +454,17 @@
         btnLogin.classList.add("hidden");
         btnLogout.classList.remove("hidden");
         userChip.classList.remove("hidden");
-        tabPerfil.classList.remove("hidden");
 
         const nomeExibicao = perfilAtual ? perfilAtual.nome : usuarioAtual.email;
         const ehAdmin = perfilAtual && perfilAtual.is_admin;
 
         userChip.innerHTML = `${nomeExibicao} ${ehAdmin ? '<span class="admin-tag">ADMIN</span>' : ''}`;
-        renderizarTabelaRanking();
-        await carregarDadosJogador();
+
+        if (perfilAtual) {
+          tabPerfil.classList.remove("hidden");
+          renderizarTabelaRanking();
+          await carregarDadosJogador();
+        }
 
         if (ehAdmin) {
           tabAdmin.classList.remove("hidden");
@@ -449,7 +479,9 @@
     }
 
     async function carregarDadosJogador() {
-      const posIndex = listaRankingCache.findIndex(j => j.jogador_id === usuarioAtual.id);
+      if (!perfilAtual) return;
+
+      const posIndex = listaRankingCache.findIndex(j => j.jogador_id === perfilAtual.id);
       const dadosRank = listaRankingCache[posIndex];
 
       document.getElementById("meu-rank").innerText = posIndex >= 0 ? `${posIndex + 1}º Lugar` : "-";
@@ -458,7 +490,7 @@
       const { data } = await db
         .from("participacoes")
         .select("pontos, torneios(nome, data)")
-        .eq("jogador_id", usuarioAtual.id)
+        .eq("jogador_id", perfilAtual.id)
         .order("id", { ascending: false });
 
       const tbody = document.getElementById("corpo-historico");
@@ -480,7 +512,7 @@
       });
     }
 
-    async function carregarDadosAdmin() {
+    async function carregarDadosAdmin(selecionarJogadorId = null) {
       document.getElementById("adm-torneio-data").valueAsDate = new Date();
 
       const { data: torneios } = await db.from("torneios").select("*").order("id", { ascending: false });
@@ -488,8 +520,42 @@
         .map(t => `<option value="${t.id}">${t.data} — ${t.nome}</option>`).join("");
 
       const { data: jogadores } = await db.from("perfis").select("id, nome").order("nome");
-      document.getElementById("adm-select-jogador").innerHTML = (jogadores || [])
+      const selJogador = document.getElementById("adm-select-jogador");
+      selJogador.innerHTML = (jogadores || [])
         .map(j => `<option value="${j.id}">${j.nome}</option>`).join("");
+
+      if (selecionarJogadorId) {
+        selJogador.value = selecionarJogadorId;
+      }
+    }
+
+    async function criarJogador() {
+      const input = document.getElementById("adm-jogador-nome");
+      const nome = input.value.trim();
+      if (!nome) return mostrarAlerta("Digite o nome do jogador.", "err");
+
+      // Evita duplicar nome já existente
+      const { data: existentes } = await db
+        .from("perfis")
+        .select("id")
+        .ilike("nome", nome);
+
+      if (existentes && existentes.length > 0) {
+        return mostrarAlerta("Já existe um participante cadastrado com esse nome.", "err");
+      }
+
+      const { data, error } = await db
+        .from("perfis")
+        .insert([{ nome, is_admin: false }])
+        .select()
+        .single();
+
+      if (error) return mostrarAlerta("Erro ao adicionar jogador: " + error.message, "err");
+
+      input.value = "";
+      mostrarAlerta(`Jogador "${nome}" adicionado com sucesso!`);
+      await carregarRanking();
+      await carregarDadosAdmin(data?.id);
     }
 
     async function criarTorneio() {
