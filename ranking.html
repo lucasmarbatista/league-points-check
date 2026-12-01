@@ -389,7 +389,7 @@
 
     function formatarDataBR(dataISO) {
       if (!dataISO) return "-";
-      const [ano, mes, dia] = dataISO.split("-");
+      const [ano, mes, dia] = dataISO.split("T")[0].split("-");
       return `${dia}/${mes}/${ano}`;
     }
 
@@ -510,7 +510,7 @@
       data.forEach(item => {
         tbody.innerHTML += `
           <tr>
-            <td>${item.torneios?.data || "-"}</td>
+            <td>${formatarDataBR(item.torneios?.data)}</td>
             <td><strong>${item.torneios?.nome || "-"}</strong></td>
             <td style="text-align: right;"><span class="pts-pill">+${item.pontos} pts</span></td>
           </tr>
