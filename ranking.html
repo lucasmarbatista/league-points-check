@@ -10,6 +10,9 @@
     }
   </script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <!-- Biblioteca para exportar -->
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
@@ -202,6 +205,7 @@
       transition: background 0.2s;
     }
     .btn:hover { background: var(--primary-hover); }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
     .btn-sm { padding: 6px 12px; font-size: 12px; border-radius: 6px; }
     .btn-outline {
       background: var(--bg);
@@ -496,6 +500,7 @@
     .novo-torneio-header label {
       margin: 0;
       font-size: 18px;
+      font-weight: 700;
       color: var(--text);
     }
     .novo-torneio-row {
@@ -591,6 +596,23 @@
       justify-content: flex-end;
       gap: 16px;
     }
+    .card-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+    .card-header-row .card-header {
+      margin-bottom: 0;
+    }
+    .admin-export-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
   </style>
 </head>
 <body>
@@ -609,6 +631,7 @@
         <a id="btn-login-page" href="index.html" class="btn">Entrar / Cadastrar</a>
         <button id="btn-logout" class="btn btn-outline hidden" onclick="fazerLogout()">Sair</button>
       </div>
+    </div>
   </nav>
 
   <main class="container">
@@ -637,9 +660,15 @@
       </div>
 
       <div class="card">
-        <div class="card-header">
-          <h2 id="titulo-mensal">Classificação Mensal</h2>
-          <p id="subtitulo-mensal">Selecione o ano e o mês para visualizar a pontuação do período.</p>
+        <div class="card-header-row">
+          <div class="card-header">
+            <h2 id="titulo-mensal">Ranking Mensal</h2>
+            <p id="subtitulo-mensal">Pontuação acumulada pelos jogadores no mês selecionado.</p>
+          </div>
+          <div class="admin-export-actions hidden">
+            <button type="button" class="btn btn-outline btn-sm" onclick="exportarRankingAdmin('mensal', 'csv')">📥 Baixar CSV</button>
+            <button type="button" class="btn btn-sm" onclick="exportarRankingAdmin('mensal', 'pdf')">📄 Baixar PDF</button>
+          </div>
         </div>
 
         <div class="filter-panel">
@@ -696,9 +725,15 @@
       </div>
 
       <div class="card">
-        <div class="card-header">
-          <h2>Classificação Geral da Temporada</h2>
-          <p>Pontuação acumulada em todos os torneios oficiais.</p>
+        <div class="card-header-row">
+          <div class="card-header">
+            <h2>Ranking Geral</h2>
+            <p>Classificação geral considerando todos os torneios da liga.</p>
+          </div>
+          <div class="admin-export-actions hidden">
+            <button type="button" class="btn btn-outline btn-sm" onclick="exportarRankingAdmin('geral', 'csv')">📥 Baixar CSV</button>
+            <button type="button" class="btn btn-sm" onclick="exportarRankingAdmin('geral', 'pdf')">📄 Baixar PDF</button>
+          </div>
         </div>
         <p id="loading-ranking" style="color: var(--muted);">Carregando classificação...</p>
         <div class="table-wrap">
@@ -799,7 +834,6 @@
     </section>
 
     <!-- ABA 5: PAINEL ADMIN -->
-    <!-- ABA 5: PAINEL ADMIN -->
     <section id="sec-admin" class="hidden">
 
       <!-- 1. Novo Torneio (inicia aberto) -->
@@ -841,7 +875,7 @@
             <h2>2. Lançar Pontuação Individualmente</h2>
             <p>Selecione o torneio, o participante e os pontos conquistados.</p>
           </div>
-          <span class="accordion-icon">+</span>
+          <span class="accordion-icon"></span>
         </summary>
         <div class="accordion-body">
           <div class="grid-3">
@@ -869,7 +903,7 @@
             <h2>3. Cadastrar Jogador Individualmente</h2>
             <p>Adicione participantes pelo nome e ID sem precisar de conta.</p>
           </div>
-          <span class="accordion-icon">+</span>
+          <span class="accordion-icon"></span>
         </summary>
         <div class="accordion-body">
           <div class="grid-2">
@@ -893,7 +927,7 @@
             <h2>4. Editar Dados do Jogador & Pontos</h2>
             <p>Altere o nome, ID, tipo de acesso ou corrija pontos lançados em torneios.</p>
           </div>
-          <span class="accordion-icon">+</span>
+          <span class="accordion-icon"></span>
         </summary>
         <div class="accordion-body">
           <label>Selecione o Jogador</label>
@@ -948,7 +982,7 @@
             <h2>5. Transferir Dados para nova Conta</h2>
             <p>Mova torneios e pontos de um cadastro manual antigo para a nova conta criada pelo usuário.</p>
           </div>
-          <span class="accordion-icon">+</span>
+          <span class="accordion-icon"></span>
         </summary>
         <div class="accordion-body">
           <div class="grid-2">
@@ -973,7 +1007,7 @@
             <h2>6. Editar ou Excluir Torneio</h2>
             <p>Altere o nome ou a data de um torneio cadastrado, ou remova o evento.</p>
           </div>
-          <span class="accordion-icon">+</span>
+          <span class="accordion-icon"></span>
         </summary>
         <div class="accordion-body">
           <label>Selecione o Torneio</label>
@@ -1153,8 +1187,12 @@
       const statsBox = document.getElementById("stats-mensal");
       const tbody = document.getElementById("corpo-mensal");
 
-      titulo.innerText = `Classificação Mensal — ${NOMES_MESES[mesFiltro]} de ${anoFiltro}`;
-      subtitulo.innerText = `Pontos conquistados nos torneios realizados em ${NOMES_MESES[mesFiltro].toLowerCase()}/${anoFiltro}.`;
+      if (titulo) {
+        titulo.innerText = `Classificação Mensal — ${NOMES_MESES[mesFiltro]} de ${anoFiltro}`;
+      }
+      if (subtitulo) {
+        subtitulo.innerText = `Pontos conquistados nos torneios realizados em ${NOMES_MESES[mesFiltro].toLowerCase()}/${anoFiltro}.`;
+      }
 
       const mapaJogadores = new Map();
 
@@ -1388,7 +1426,10 @@
         userChip.classList.remove("hidden");
 
         const nomeExibicao = perfilAtual ? perfilAtual.nome : usuarioAtual.email;
-        const ehAdmin = perfilAtual && perfilAtual.is_admin;
+        const ehAdmin = Boolean(perfilAtual && perfilAtual.is_admin);
+        document.querySelectorAll(".admin-export-actions").forEach(el => {
+          el.classList.toggle("hidden", !ehAdmin);
+        });
 
         userChip.innerHTML = `${nomeExibicao} ${ehAdmin ? '<span class="admin-tag">ADMIN</span>' : ''}`;
 
@@ -1611,7 +1652,7 @@
       await carregarDadosAdmin();
     }
 
-    async function atualizarParticipacao(participacaoId) {
+    async function salvarEdicaoParticipacao(participacaoId) {
       const pontos = Number(document.getElementById(`edit-pts-${participacaoId}`).value);
       const { error } = await db
         .from("participacoes")
@@ -1995,6 +2036,170 @@
       await carregarRanking();
       await carregarDadosJogador();
       await carregarDetalhesJogadorEdicao();
+    }
+
+    async function obterDadosExportacao(tipo) {
+      if (tipo === "geral") {
+        const [{ data: rankData, error: errRank }, { data: perfisData }] = await Promise.all([
+          db.from("ranking_geral").select("*").order("total_pontos", { ascending: false }),
+          db.from("perfis").select("id, nome, player_id")
+        ]);
+
+        if (errRank) throw new Error(errRank.message);
+
+        const mapaPerfis = new Map((perfisData || []).map(p => [p.id, p]));
+
+        const linhas = (rankData || []).map((item, idx) => {
+          const perfil = mapaPerfis.get(item.jogador_id);
+          return [
+            `${idx + 1}º`,
+            perfil?.nome || item.nome || "Sem nome",
+            perfil?.player_id || "-",
+            item.total_torneios ?? item.torneios_jogados ?? item.qtd_torneios ?? "-",
+            `${item.total_pontos ?? 0} pts`
+          ];
+        });
+
+        return {
+          titulo: "Ranking Geral da Liga",
+          subtitulo: `Gerado em ${new Date().toLocaleDateString("pt-BR")} • Total de ${linhas.length} jogador(es)`,
+          nomeArquivo: `ranking-geral-${new Date().toISOString().slice(0, 10)}`,
+          colunas: ["Posição", "Jogador", "ID", "Torneios", "Pontos"],
+          linhas
+        };
+      }
+
+      const ano = anoFiltro;
+      const mes = mesFiltro;
+      const dataInicio = `${ano}-${mes}-01`;
+      const ultimoDia = new Date(Number(ano), Number(mes), 0).getDate();
+      const dataFim = `${ano}-${mes}-${String(ultimoDia).padStart(2, "0")}`;
+
+      const { data: torneiosMes, error: errTorn } = await db
+        .from("torneios")
+        .select("id")
+        .gte("data", dataInicio)
+        .lte("data", dataFim);
+
+      if (errTorn) throw new Error(errTorn.message);
+
+      const idsTorneios = (torneiosMes || []).map(t => t.id);
+      if (idsTorneios.length === 0) {
+        return {
+          titulo: `Ranking Mensal (${mes}/${ano})`,
+          subtitulo: "Nenhum torneio registrado neste mês.",
+          nomeArquivo: `ranking-mensal-${ano}-${mes}`,
+          colunas: ["Posição", "Jogador", "ID", "Torneios no Mês", "Pontos no Mês"],
+          linhas: []
+        };
+      }
+
+      const { data: parts, error: errParts } = await db
+        .from("participacoes")
+        .select("jogador_id, pontos, perfis(nome, player_id)")
+        .in("torneio_id", idsTorneios);
+
+      if (errParts) throw new Error(errParts.message);
+
+      const agrupado = new Map();
+      (parts || []).forEach(p => {
+        const atual = agrupado.get(p.jogador_id) || {
+          nome: p.perfis?.nome || "Sem nome",
+          player_id: p.perfis?.player_id || "-",
+          torneios: 0,
+          pontos: 0
+        };
+        atual.torneios += 1;
+        atual.pontos += Number(p.pontos || 0);
+        agrupado.set(p.jogador_id, atual);
+      });
+
+      const ordenados = Array.from(agrupado.values()).sort((a, b) => b.pontos - a.pontos);
+
+      const linhas = ordenados.map((item, idx) => [
+        `${idx + 1}º`,
+        item.nome,
+        item.player_id,
+        item.torneios,
+        `${item.pontos} pts`
+      ]);
+
+      return {
+        titulo: `Ranking Mensal — ${NOMES_MESES[mes]}/${ano}`,
+        subtitulo: `Gerado em ${new Date().toLocaleDateString("pt-BR")} • ${idsTorneios.length} torneio(s) no mês`,
+        nomeArquivo: `ranking-mensal-${ano}-${mes}`,
+        colunas: ["Posição", "Jogador", "ID", "Torneios no Mês", "Pontos no Mês"],
+        linhas
+      };
+    }
+
+    async function exportarRankingAdmin(tipo, formato) {
+      if (!perfilAtual?.is_admin) return;
+
+      try {
+        const dados = await obterDadosExportacao(tipo);
+
+        if (!dados.linhas || dados.linhas.length === 0) {
+          return mostrarAlerta("Não há registros nessa tabela para exportar.", "err");
+        }
+
+        if (formato === "csv") {
+          const escaparCSV = (valor) => `"${String(valor ?? "").replace(/"/g, '""')}"`;
+          const conteudoCSV = [
+            dados.colunas.map(escaparCSV).join(";"),
+            ...dados.linhas.map(linha => linha.map(escaparCSV).join(";"))
+          ].join("\r\n");
+
+          const blob = new Blob(["\uFEFF" + conteudoCSV], { type: "text/csv;charset=utf-8;" });
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement("a");
+          link.href = url;
+          link.download = `${dados.nomeArquivo}.csv`;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          URL.revokeObjectURL(url);
+
+          mostrarAlerta("Arquivo CSV baixado com sucesso!");
+        } else if (formato === "pdf") {
+          const { jsPDF } = window.jspdf;
+          const doc = new jsPDF();
+
+          doc.setFontSize(16);
+          doc.setTextColor(15, 23, 42);
+          doc.text(dados.titulo, 14, 18);
+
+          doc.setFontSize(10);
+          doc.setTextColor(100, 116, 139);
+          doc.text(dados.subtitulo, 14, 25);
+
+          doc.autoTable({
+            startY: 31,
+            head: [dados.colunas],
+            body: dados.linhas,
+            theme: "striped",
+            headStyles: {
+              fillColor: [79, 70, 229],
+              textColor: 255,
+              fontStyle: "bold"
+            },
+            styles: {
+              fontSize: 9.5,
+              cellPadding: 3.5
+            },
+            columnStyles: {
+              0: { halign: "center", cellWidth: 22 },
+              3: { halign: "center" },
+              4: { halign: "right", fontStyle: "bold" }
+            }
+          });
+
+          doc.save(`${dados.nomeArquivo}.pdf`);
+          mostrarAlerta("Arquivo PDF baixado com sucesso!");
+        }
+      } catch (erro) {
+        mostrarAlerta("Erro ao exportar: " + erro.message, "err");
+      }
     }
 
     (async () => {
