@@ -410,6 +410,77 @@
       color: var(--muted);
       margin-right: 4px;
     }
+
+    /* Sanfona Expandida do Painel Admin */
+    details.admin-accordion {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      margin-bottom: 16px;
+      box-shadow: 0 6px 16px -4px rgba(0, 0, 0, 0.2);
+      overflow: hidden;
+    }
+    details.admin-accordion > summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 20px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      user-select: none;
+      transition: background 0.2s;
+    }
+    details.admin-accordion > summary::-webkit-details-marker {
+      display: none;
+    }
+    details.admin-accordion > summary:hover {
+      background: var(--bg-subtle);
+    }
+    details.admin-accordion[open] > summary {
+      border-bottom: 1px solid var(--border);
+    }
+    .accordion-title-group h2 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    .accordion-title-group p {
+      margin: 4px 0 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .accordion-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      display: grid;
+      place-items: center;
+      font-size: 0;
+      font-weight: 700;
+      flex-shrink: 0;
+      transition: background 0.2s, border-color 0.2s, color 0.2s;
+    }
+    .accordion-icon::before {
+      content: "+";
+      font-size: 18px;
+      line-height: 1;
+    }
+    details.admin-accordion[open] > summary .accordion-icon {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+    details.admin-accordion[open] > summary .accordion-icon::before {
+      content: "−";
+    }
+    .accordion-body {
+      padding: 24px;
+    }
   </style>
 </head>
 <body>
@@ -618,158 +689,197 @@
     </section>
 
     <!-- ABA 5: PAINEL ADMIN -->
+    <!-- ABA 5: PAINEL ADMIN -->
     <section id="sec-admin" class="hidden">
-      <div class="grid-2">
-        <!-- 1. Cadastrar Jogador -->
-        <div class="card">
-          <div class="card-header">
-            <h2>1. Cadastrar Jogador</h2>
-            <p>Adicione participantes pelo nome e ID sem precisar de conta.</p>
-          </div>
-          <label>Nome ou Nick do Jogador</label>
-          <input type="text" id="adm-jogador-nome" placeholder="Ex: Ricardo Silva">
-          <label>ID do Jogador (opcional)</label>
-          <input type="text" id="adm-jogador-id" placeholder="Ex: 123456">
-          <button class="btn" style="width:100%;" onclick="criarJogador()">Adicionar Jogador</button>
-        </div>
 
-        <!-- 2. Novo Torneio -->
-        <div class="card">
-          <div class="card-header">
-            <h2>2. Novo Torneio</h2>
+      <!-- 1. Novo Torneio (inicia aberto) -->
+      <details class="admin-accordion" open>
+        <summary>
+          <div class="accordion-title-group">
+            <h2>1. Novo Torneio</h2>
             <p>Cadastre o evento antes de lançar os pontos.</p>
           </div>
-          <label>Nome do Torneio</label>
-          <input type="text" id="adm-torneio-nome" placeholder="Ex: Liga Semanal #05">
-          <label>Data do Evento</label>
-          <input type="date" id="adm-torneio-data">
-          <button class="btn" style="width:100%;" onclick="criarTorneio()">Criar Torneio</button>
-        </div>
-      </div>
-
-      <!-- 3. Lançar Pontuação -->
-      <div class="card">
-        <div class="card-header">
-          <h2>3. Lançar Pontuação</h2>
-          <p>Selecione o torneio, o participante e os pontos conquistados.</p>
-        </div>
-        <div class="grid-3">
-          <div>
-            <label>Torneio</label>
-            <select id="adm-select-torneio"></select>
-          </div>
-          <div>
-            <label>Participante</label>
-            <select id="adm-select-jogador"></select>
-          </div>
-          <div>
-            <label>Pontos</label>
-            <input type="number" id="adm-pontos" value="3" min="0">
-          </div>
-        </div>
-        <button class="btn" style="width:100%;" onclick="lancarPontos()">Registrar Pontos</button>
-      </div>
-
-      <!-- 4. Editar Jogador e Participações -->
-      <div class="card">
-        <div class="card-header">
-          <h2>4. Editar Dados do Jogador & Pontos</h2>
-          <p>Altere o nome, ID, tipo de acesso ou corrija pontos lançados em torneios.</p>
-        </div>
-
-        <label>Selecione o Jogador</label>
-        <select id="adm-edit-select-jogador" onchange="carregarDetalhesJogadorEdicao()"></select>
-
-        <div id="adm-edit-box" class="hidden">
-          <div class="grid-3-equal">
-            <div>
-              <label>Nome / Nick de Exibição</label>
-              <input type="text" id="adm-edit-nome">
-            </div>
-            <div>
-              <label>ID do Jogador</label>
-              <input type="text" id="adm-edit-player-id" placeholder="Sem ID">
-            </div>
-            <div>
-              <label>Permissão no Sistema</label>
-              <select id="adm-edit-admin">
-                <option value="false">Jogador Comum</option>
-                <option value="true">Administrador</option>
-              </select>
-            </div>
-          </div>
-
-          <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom: 24px;">
-            <button class="btn" onclick="salvarEdicaoJogador()">Salvar Alterações</button>
-            <button class="btn btn-danger" onclick="excluirJogador()">Excluir Jogador</button>
-          </div>
-
-          <label>Torneios Registrados deste Jogador</label>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Data</th>
-                  <th>Torneio</th>
-                  <th>Pontos</th>
-                  <th style="text-align: right;">Ações</th>
-                </tr>
-              </thead>
-              <tbody id="adm-edit-participacoes"></tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-
-      <!-- 5. Transferir / Mesclar Dados para Nova Conta -->
-      <div class="card">
-        <div class="card-header">
-          <h2>5. Transferir Dados para Nova Conta</h2>
-          <p>Se você cadastrou alguém manualmente e depois essa pessoa criou uma conta própria, mova todos os torneios e pontos para a nova conta.</p>
-        </div>
-
-        <div class="grid-2">
-          <div>
-            <label>1. Perfil Antigo (Origem — será removido após mover)</label>
-            <select id="adm-merge-origem"></select>
-          </div>
-          <div>
-            <label>2. Nova Conta do Usuário (Destino — receberá os pontos)</label>
-            <select id="adm-merge-destino"></select>
-          </div>
-        </div>
-
-        <button class="btn" style="width:100%;" onclick="mesclarPerfis()">Mover Torneios e Pontos para Nova Conta</button>
-      </div>
-
-      <!-- 6. Editar ou Excluir Torneio -->
-      <div class="card">
-        <div class="card-header">
-          <h2>6. Editar ou Excluir Torneio</h2>
-          <p>Altere o nome ou a data de um torneio cadastrado, ou remova o evento.</p>
-        </div>
-
-        <label>Selecione o Torneio</label>
-        <select id="adm-edit-select-torneio" onchange="carregarDetalhesTorneioEdicao()"></select>
-
-        <div id="adm-edit-torneio-box" class="hidden">
+          <span class="accordion-icon">+</span>
+        </summary>
+        <div class="accordion-body">
           <div class="grid-2">
             <div>
               <label>Nome do Torneio</label>
-              <input type="text" id="adm-edit-torneio-nome">
+              <input type="text" id="adm-torneio-nome" placeholder="Ex: Liga Semanal #05">
             </div>
             <div>
               <label>Data do Evento</label>
-              <input type="date" id="adm-edit-torneio-data">
+              <input type="date" id="adm-torneio-data">
+            </div>
+          </div>
+          <button class="btn" style="width:100%;" onclick="criarTorneio()">Criar Torneio</button>
+        </div>
+      </details>
+
+      <!-- 2. Lançar Pontuação Individualmente -->
+      <details class="admin-accordion">
+        <summary>
+          <div class="accordion-title-group">
+            <h2>2. Lançar Pontuação Individualmente</h2>
+            <p>Selecione o torneio, o participante e os pontos conquistados.</p>
+          </div>
+          <span class="accordion-icon">+</span>
+        </summary>
+        <div class="accordion-body">
+          <div class="grid-3">
+            <div>
+              <label>Torneio</label>
+              <select id="adm-select-torneio"></select>
+            </div>
+            <div>
+              <label>Participante</label>
+              <select id="adm-select-jogador"></select>
+            </div>
+            <div>
+              <label>Pontos</label>
+              <input type="number" id="adm-pontos" value="3" min="0">
+            </div>
+          </div>
+          <button class="btn" style="width:100%;" onclick="lancarPontos()">Registrar Pontos</button>
+        </div>
+      </details>
+
+      <!-- 3. Cadastrar Jogador Individualmente -->
+      <details class="admin-accordion">
+        <summary>
+          <div class="accordion-title-group">
+            <h2>3. Cadastrar Jogador Individualmente</h2>
+            <p>Adicione participantes pelo nome e ID sem precisar de conta.</p>
+          </div>
+          <span class="accordion-icon">+</span>
+        </summary>
+        <div class="accordion-body">
+          <div class="grid-2">
+            <div>
+              <label>Nome ou Nick do Jogador</label>
+              <input type="text" id="adm-jogador-nome" placeholder="Ex: Ricardo Silva">
+            </div>
+            <div>
+              <label>ID do Jogador (opcional)</label>
+              <input type="text" id="adm-jogador-id" placeholder="Ex: 123456">
+            </div>
+          </div>
+          <button class="btn" style="width:100%;" onclick="criarJogador()">Adicionar Jogador</button>
+        </div>
+      </details>
+
+      <!-- 4. Editar Jogador e Participações -->
+      <details class="admin-accordion">
+        <summary>
+          <div class="accordion-title-group">
+            <h2>4. Editar Dados do Jogador & Pontos</h2>
+            <p>Altere o nome, ID, tipo de acesso ou corrija pontos lançados em torneios.</p>
+          </div>
+          <span class="accordion-icon">+</span>
+        </summary>
+        <div class="accordion-body">
+          <label>Selecione o Jogador</label>
+          <select id="adm-edit-select-jogador" onchange="carregarDetalhesJogadorEdicao()"></select>
+
+          <div id="adm-edit-box" class="hidden">
+            <div class="grid-3-equal">
+              <div>
+                <label>Nome / Nick de Exibição</label>
+                <input type="text" id="adm-edit-nome">
+              </div>
+              <div>
+                <label>ID do Jogador</label>
+                <input type="text" id="adm-edit-player-id" placeholder="Sem ID">
+              </div>
+              <div>
+                <label>Permissão no Sistema</label>
+                <select id="adm-edit-admin">
+                  <option value="false">Jogador Comum</option>
+                  <option value="true">Administrador</option>
+                </select>
+              </div>
+            </div>
+
+            <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom: 24px;">
+              <button class="btn" onclick="salvarEdicaoJogador()">Salvar Alterações</button>
+              <button class="btn btn-danger" onclick="excluirJogador()">Excluir Jogador</button>
+            </div>
+
+            <label>Torneios Registrados deste Jogador</label>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Data</th>
+                    <th>Torneio</th>
+                    <th>Pontos</th>
+                    <th style="text-align: right;">Ações</th>
+                  </tr>
+                </thead>
+                <tbody id="adm-edit-participacoes"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </details>
+
+      <!-- 5. Transferir / Mesclar Dados para Nova Conta -->
+      <details class="admin-accordion">
+        <summary>
+          <div class="accordion-title-group">
+            <h2>5. Transferir Dados para nova Conta</h2>
+            <p>Mova torneios e pontos de um cadastro manual antigo para a nova conta criada pelo usuário.</p>
+          </div>
+          <span class="accordion-icon">+</span>
+        </summary>
+        <div class="accordion-body">
+          <div class="grid-2">
+            <div>
+              <label>1. Perfil Antigo (Origem — será removido após mover)</label>
+              <select id="adm-merge-origem"></select>
+            </div>
+            <div>
+              <label>2. Nova Conta do Usuário (Destino — receberá os pontos)</label>
+              <select id="adm-merge-destino"></select>
             </div>
           </div>
 
-          <div style="display:flex; gap:10px; flex-wrap:wrap;">
-            <button class="btn" onclick="salvarEdicaoTorneio()">Salvar Alterações</button>
-            <button class="btn btn-danger" onclick="excluirTorneio()">Excluir Torneio</button>
+          <button class="btn" style="width:100%;" onclick="mesclarPerfis()">Mover Torneios e Pontos para Nova Conta</button>
+        </div>
+      </details>
+
+      <!-- 6. Editar ou Excluir Torneio -->
+      <details class="admin-accordion">
+        <summary>
+          <div class="accordion-title-group">
+            <h2>6. Editar ou Excluir Torneio</h2>
+            <p>Altere o nome ou a data de um torneio cadastrado, ou remova o evento.</p>
+          </div>
+          <span class="accordion-icon">+</span>
+        </summary>
+        <div class="accordion-body">
+          <label>Selecione o Torneio</label>
+          <select id="adm-edit-select-torneio" onchange="carregarDetalhesTorneioEdicao()"></select>
+
+          <div id="adm-edit-torneio-box" class="hidden">
+            <div class="grid-2">
+              <div>
+                <label>Nome do Torneio</label>
+                <input type="text" id="adm-edit-torneio-nome">
+              </div>
+              <div>
+                <label>Data do Evento</label>
+                <input type="date" id="adm-edit-torneio-data">
+              </div>
+            </div>
+
+            <div style="display:flex; gap:10px; flex-wrap:wrap;">
+              <button class="btn" onclick="salvarEdicaoTorneio()">Salvar Alterações</button>
+              <button class="btn btn-danger" onclick="excluirTorneio()">Excluir Torneio</button>
+            </div>
           </div>
         </div>
-      </div>
+      </details>
     </section>
   </main>
 
