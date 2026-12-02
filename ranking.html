@@ -117,7 +117,7 @@
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
     }
     .nav-inner {
-      max-width: 960px;
+      max-width: 1040px;
       margin: 0 auto;
       display: flex;
       justify-content: space-between;
@@ -158,7 +158,7 @@
     }
 
     /* Container Principal */
-    .container { max-width: 960px; margin: 28px auto; padding: 0 16px; }
+    .container { max-width: 1040px; margin: 28px auto; padding: 0 16px; }
 
     /* Abas de Navegação */
     .tabs {
@@ -256,8 +256,12 @@
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
     .grid-3 { display: grid; grid-template-columns: 1fr 1fr 140px; gap: 16px; align-items: end; }
     .grid-3-equal { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+    .grid-4-equal { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+    @media (max-width: 780px) {
+      .grid-4-equal { grid-template-columns: 1fr 1fr; }
+    }
     @media (max-width: 680px) {
-      .grid-2, .grid-3, .grid-3-equal { grid-template-columns: 1fr; }
+      .grid-2, .grid-3, .grid-3-equal, .grid-4-equal { grid-template-columns: 1fr; }
     }
 
     .stat-box {
@@ -283,11 +287,12 @@
       text-transform: uppercase;
       letter-spacing: 0.05em;
       color: var(--muted);
-      padding: 13px 16px;
+      padding: 13px 14px;
       border-bottom: 1px solid var(--border);
       background: var(--table-head);
+      white-space: nowrap;
     }
-    td { padding: 14px 16px; border-bottom: 1px solid var(--border); font-size: 14px; }
+    td { padding: 14px; border-bottom: 1px solid var(--border); font-size: 14px; }
     tr:last-child td { border-bottom: none; }
     tr:hover td { background: var(--bg-subtle); }
     tr.highlight-me td { background: var(--highlight-bg); font-weight: 600; }
@@ -317,7 +322,50 @@
       border-radius: 99px;
       font-weight: 700;
       font-size: 13px;
+      white-space: nowrap;
     }
+    .trophy-pending-pill {
+      background: rgba(245, 158, 11, 0.18);
+      color: #fbbf24;
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      padding: 4px 10px;
+      border-radius: 99px;
+      font-weight: 700;
+      font-size: 13px;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    [data-theme="light"] .trophy-pending-pill {
+      background: #fef3c7;
+      color: #b45309;
+      border-color: #fcd34d;
+    }
+    .trophy-won-pill {
+      background: rgba(16, 185, 129, 0.16);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      padding: 4px 10px;
+      border-radius: 99px;
+      font-weight: 700;
+      font-size: 13px;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    [data-theme="light"] .trophy-won-pill {
+      background: #dcfce7;
+      color: #15803d;
+      border-color: #86efac;
+    }
+    .trophy-zero {
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
+    }
+
     .admin-tag {
       background: var(--admin-bg);
       color: var(--admin-text);
@@ -665,8 +713,8 @@
 
     <!-- ORDEM DAS ABAS: MENSAL -> GERAL -> ÚLTIMOS 4 -> PERFIL -> ADMIN -->
     <div class="tabs">
-      <button id="btn-tab-mensal" class="tab-btn active" onclick="trocarAba('mensal')">Pontuação Mensal</button>
       <button id="btn-tab-ranking" class="tab-btn" onclick="trocarAba('ranking')">Pontuação Geral</button>
+      <button id="btn-tab-mensal" class="tab-btn active" onclick="trocarAba('mensal')">Pontuação Mensal</button>
       <button id="btn-tab-ultimos4" class="tab-btn" onclick="trocarAba('ultimos4')">Últimos 4 Torneios</button>
       <button id="btn-tab-perfil" class="tab-btn hidden" onclick="trocarAba('perfil')">Minha Posição & Torneios</button>
       <button id="btn-tab-admin" class="tab-btn hidden" onclick="trocarAba('admin')">Painel Admin</button>
@@ -739,7 +787,7 @@
 
     <!-- ABA 2: RANKING GERAL -->
     <section id="sec-ranking" class="hidden">
-      <div id="stats-ranking" class="grid-2 hidden" style="margin-bottom: 24px;">
+      <div id="stats-ranking" class="grid-4-equal hidden" style="margin-bottom: 24px;">
         <div class="stat-box">
           <div class="stat-label">Sua Posição Geral</div>
           <div id="geral-meu-rank" class="stat-value">-</div>
@@ -748,13 +796,21 @@
           <div class="stat-label">Total de Pontos</div>
           <div id="geral-meus-pontos" class="stat-value">0 pts</div>
         </div>
+        <div class="stat-box">
+          <div class="stat-label">Faltam p/ Troféu</div>
+          <div id="geral-meus-faltam" class="stat-value">40 pts</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Troféus (A Ganhar / Ganhos)</div>
+          <div id="geral-meus-trofeus" class="stat-value">0 / 0</div>
+        </div>
       </div>
 
       <div class="card">
         <div class="card-header-row">
           <div class="card-header">
             <h2>Pontuação Geral</h2>
-            <p>Classificação geral considerando todos os torneios da liga.</p>
+            <p>Classificação geral considerando todos os torneios da liga. A cada 40 pontos o jogador conquista 1 mini troféu.</p>
           </div>
           <div class="admin-export-actions hidden">
             <button type="button" class="btn btn-outline btn-sm" onclick="exportarRankingAdmin('geral', 'csv')">📥 Baixar CSV</button>
@@ -766,10 +822,13 @@
           <table id="tabela-ranking" class="hidden">
             <thead>
               <tr>
-                <th style="width: 80px;">Posição</th>
+                <th style="width: 72px;">Posição</th>
                 <th>Jogador</th>
-                <th>Torneios</th>
+                <th style="text-align: center;">Torneios</th>
                 <th style="text-align: right;">Pontuação</th>
+                <th style="text-align: center;">Faltam p/ Troféu</th>
+                <th style="text-align: center;">Troféus a Ganhar</th>
+                <th style="text-align: center;">Troféus Já Ganhos</th>
               </tr>
             </thead>
             <tbody id="corpo-ranking"></tbody>
@@ -828,7 +887,7 @@
 
     <!-- ABA 4: MINHA POSIÇÃO E HISTÓRICO -->
     <section id="sec-perfil" class="hidden">
-      <div class="grid-2" style="margin-bottom: 24px;">
+      <div class="grid-4-equal" style="margin-bottom: 24px;">
         <div class="stat-box">
           <div class="stat-label">Sua Posição Geral</div>
           <div id="meu-rank" class="stat-value">-</div>
@@ -836,6 +895,14 @@
         <div class="stat-box">
           <div class="stat-label">Total de Pontos</div>
           <div id="meus-pontos" class="stat-value">0 pts</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Faltam p/ Troféu</div>
+          <div id="meu-faltam-trofeu" class="stat-value">40 pts</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Troféus (A Ganhar / Ganhos)</div>
+          <div id="meus-trofeus" class="stat-value">0 / 0</div>
         </div>
       </div>
 
@@ -946,12 +1013,12 @@
         </div>
       </details>
 
-      <!-- 4. Editar Jogador e Participações -->
+      <!-- 4. Editar Jogador, Troféus e Participações -->
       <details class="admin-accordion">
         <summary>
           <div class="accordion-title-group">
-            <h2>4. Editar Dados do Jogador & Pontos</h2>
-            <p>Altere o nome, ID, tipo de acesso ou corrija pontos lançados em torneios.</p>
+            <h2>4. Editar Dados do Jogador, Troféus & Pontos</h2>
+            <p>Altere o nome, ID, troféus já entregues, permissão ou corrija pontos lançados em torneios.</p>
           </div>
           <span class="accordion-icon"></span>
         </summary>
@@ -960,7 +1027,7 @@
           <select id="adm-edit-select-jogador" onchange="carregarDetalhesJogadorEdicao()"></select>
 
           <div id="adm-edit-box" class="hidden">
-            <div class="grid-3-equal">
+            <div class="grid-4-equal">
               <div>
                 <label>Nome / Nick de Exibição</label>
                 <input type="text" id="adm-edit-nome">
@@ -968,6 +1035,10 @@
               <div>
                 <label>ID do Jogador</label>
                 <input type="text" id="adm-edit-player-id" placeholder="Sem ID">
+              </div>
+              <div>
+                <label>Troféus Já Ganhos (Entregues)</label>
+                <input type="number" id="adm-edit-trofeus-ganhos" min="0" value="0">
               </div>
               <div>
                 <label>Permissão no Sistema</label>
@@ -1069,6 +1140,17 @@
     const SUPABASE_KEY = "sb_publishable_eaB6pm2remCT0knr934dTQ_A4Z8KoAv";
     const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
+    const PONTOS_POR_TROFEU = 40;
+
+    function calcularMetricasTrofeu(totalPontos, trofeusJaGanhos = 0) {
+      const pts = Math.max(0, Number(totalPontos || 0));
+      const ganhos = Math.max(0, Number(trofeusJaGanhos || 0));
+      const totalDesbloqueados = Math.floor(pts / PONTOS_POR_TROFEU);
+      const aGanhar = Math.max(0, totalDesbloqueados - ganhos);
+      const faltam = PONTOS_POR_TROFEU - (pts % PONTOS_POR_TROFEU);
+      return { faltam, aGanhar, ganhos };
+    }
+
     function atualizarBotaoTema() {
       const ehClaro = document.documentElement.getAttribute("data-theme") === "light";
       document.getElementById("btn-tema").innerText = ehClaro ? "🌙 Modo Escuro" : "☀️ Modo Claro";
@@ -1117,6 +1199,7 @@
     let usuarioAtual = null;
     let perfilAtual = null;
     let listaRankingCache = [];
+    let mapaTrofeusGanhosCache = new Map();
     let todasParticipacoesCache = [];
     let todosTorneiosPublicosCache = [];
     let listaJogadoresCache = [];
@@ -1173,16 +1256,24 @@
         definirDataInput("filtro-data-ultimos4", obterDataHojeISO());
       }
 
-      const [resGeral, resParts, resTorneios] = await Promise.all([
+      const [resGeral, resParts, resTorneios, resPerfisTrofeus] = await Promise.all([
         db.from("ranking_geral").select("*"),
         db.from("participacoes").select("torneio_id, jogador_id, pontos, perfis(nome), torneios(id, nome, data)").limit(10000),
-        db.from("torneios").select("id, nome, data")
+        db.from("torneios").select("id, nome, data"),
+        db.from("perfis").select("id, trofeus_ganhos")
       ]);
 
       if (resGeral.error) {
         document.getElementById("loading-ranking").innerText = "Erro ao carregar ranking: " + resGeral.error.message;
         document.getElementById("loading-ultimos4").innerText = "Erro ao carregar ranking: " + resGeral.error.message;
         return;
+      }
+
+      mapaTrofeusGanhosCache = new Map();
+      if (!resPerfisTrofeus.error && resPerfisTrofeus.data) {
+        resPerfisTrofeus.data.forEach(p => {
+          mapaTrofeusGanhosCache.set(p.id, Number(p.trofeus_ganhos || 0));
+        });
       }
 
       listaRankingCache = resGeral.data || [];
@@ -1325,12 +1416,26 @@
         const classeRank = pos <= 3 ? `rank-${pos}` : "";
         const ehUsuarioLogado = perfilAtual && jogador.jogador_id === perfilAtual.id;
 
+        const trofeusJaGanhos = mapaTrofeusGanhosCache.get(jogador.jogador_id) ?? Number(jogador.trofeus_ganhos || 0);
+        const { faltam, aGanhar, ganhos } = calcularMetricasTrofeu(jogador.total_pontos, trofeusJaGanhos);
+
+        const badgeAGanhar = aGanhar > 0
+          ? `<span class="trophy-pending-pill">🏆 ${aGanhar}</span>`
+          : `<span class="trophy-zero">0</span>`;
+
+        const badgeGanhos = ganhos > 0
+          ? `<span class="trophy-won-pill">🏆 ${ganhos}</span>`
+          : `<span class="trophy-zero">0</span>`;
+
         tbody.innerHTML += `
           <tr class="${ehUsuarioLogado ? 'highlight-me' : ''}">
             <td><span class="rank-badge ${classeRank}">${pos}º</span></td>
             <td>${jogador.nome} ${ehUsuarioLogado ? '<span style="font-size:12px; color:var(--primary-hover);">(Você)</span>' : ''}</td>
-            <td>${jogador.total_torneios}</td>
+            <td style="text-align: center;">${jogador.total_torneios}</td>
             <td style="text-align: right;"><span class="pts-pill">${jogador.total_pontos} pts</span></td>
+            <td style="text-align: center; font-weight: 600; color: var(--muted);">${faltam} pts</td>
+            <td style="text-align: center;">${badgeAGanhar}</td>
+            <td style="text-align: center;">${badgeGanhos}</td>
           </tr>
         `;
       });
@@ -1338,9 +1443,14 @@
       if (perfilAtual) {
         const minhaPos = listaRankingCache.findIndex(j => j.jogador_id === perfilAtual.id);
         const meusDados = listaRankingCache[minhaPos];
+        const ptsAtuais = meusDados ? Number(meusDados.total_pontos || 0) : 0;
+        const trofeusJaGanhos = mapaTrofeusGanhosCache.get(perfilAtual.id) ?? Number(perfilAtual.trofeus_ganhos || 0);
+        const { faltam, aGanhar, ganhos } = calcularMetricasTrofeu(ptsAtuais, trofeusJaGanhos);
 
         document.getElementById("geral-meu-rank").innerText = minhaPos >= 0 ? `${minhaPos + 1}º Lugar` : "-";
-        document.getElementById("geral-meus-pontos").innerText = `${meusDados ? meusDados.total_pontos : 0} pts`;
+        document.getElementById("geral-meus-pontos").innerText = `${ptsAtuais} pts`;
+        document.getElementById("geral-meus-faltam").innerText = `${faltam} pts`;
+        document.getElementById("geral-meus-trofeus").innerText = `${aGanhar} / ${ganhos}`;
         statsBox.classList.remove("hidden");
       } else {
         statsBox.classList.add("hidden");
@@ -1511,9 +1621,14 @@
 
       const posIndex = listaRankingCache.findIndex(j => j.jogador_id === perfilAtual.id);
       const dadosRank = listaRankingCache[posIndex];
+      const ptsAtuais = dadosRank ? Number(dadosRank.total_pontos || 0) : 0;
+      const trofeusJaGanhos = mapaTrofeusGanhosCache.get(perfilAtual.id) ?? Number(perfilAtual.trofeus_ganhos || 0);
+      const { faltam, aGanhar, ganhos } = calcularMetricasTrofeu(ptsAtuais, trofeusJaGanhos);
 
       document.getElementById("meu-rank").innerText = posIndex >= 0 ? `${posIndex + 1}º Lugar` : "-";
-      document.getElementById("meus-pontos").innerText = `${dadosRank ? dadosRank.total_pontos : 0} pts`;
+      document.getElementById("meus-pontos").innerText = `${ptsAtuais} pts`;
+      document.getElementById("meu-faltam-trofeu").innerText = `${faltam} pts`;
+      document.getElementById("meus-trofeus").innerText = `${aGanhar} / ${ganhos}`;
 
       const { data } = await db
         .from("participacoes")
@@ -1566,10 +1681,18 @@
       carregarDetalhesTorneioEdicao();
 
       // 2. Carrega jogadores
-      const { data: jogadores } = await db
+      let { data: jogadores, error: errJog } = await db
         .from("perfis")
-        .select("id, nome, email, player_id, user_id, is_admin")
+        .select("id, nome, email, player_id, user_id, is_admin, trofeus_ganhos")
         .order("nome");
+
+      if (errJog) {
+        const fallback = await db
+          .from("perfis")
+          .select("id, nome, email, player_id, user_id, is_admin")
+          .order("nome");
+        jogadores = fallback.data || [];
+      }
 
       listaJogadoresCache = jogadores || [];
       atualizarSelectsNovoTorneio();
@@ -1618,6 +1741,7 @@
       box.classList.remove("hidden");
       document.getElementById("adm-edit-nome").value = jogador.nome;
       document.getElementById("adm-edit-player-id").value = jogador.player_id || "";
+      document.getElementById("adm-edit-trofeus-ganhos").value = Number(jogador.trofeus_ganhos ?? mapaTrofeusGanhosCache.get(jogador.id) ?? 0);
       document.getElementById("adm-edit-admin").value = jogador.is_admin ? "true" : "false";
 
       const { data: parts } = await db
@@ -1657,6 +1781,7 @@
       const jogadorId = document.getElementById("adm-edit-select-jogador").value;
       const novoNome = document.getElementById("adm-edit-nome").value.trim();
       const novoPlayerId = document.getElementById("adm-edit-player-id").value.trim() || null;
+      const novosTrofeusGanhos = Math.max(0, Math.floor(Number(document.getElementById("adm-edit-trofeus-ganhos").value || 0)));
       const novoAdmin = document.getElementById("adm-edit-admin").value === "true";
 
       if (!novoNome) return mostrarAlerta("O nome não pode ficar vazio.", "err");
@@ -1676,7 +1801,12 @@
 
       const { error } = await db
         .from("perfis")
-        .update({ nome: novoNome, player_id: novoPlayerId, is_admin: novoAdmin })
+        .update({
+          nome: novoNome,
+          player_id: novoPlayerId,
+          trofeus_ganhos: novosTrofeusGanhos,
+          is_admin: novoAdmin
+        })
         .eq("id", jogadorId);
 
       if (error) return mostrarAlerta("Erro ao atualizar jogador: " + error.message, "err");
@@ -2093,23 +2223,36 @@
 
     async function obterDadosExportacao(tipo) {
       if (tipo === "geral") {
-        const [{ data: rankData, error: errRank }, { data: perfisData }] = await Promise.all([
+        const [{ data: rankData, error: errRank }, resPerfis] = await Promise.all([
           db.from("ranking_geral").select("*").order("total_pontos", { ascending: false }),
-          db.from("perfis").select("id, nome, player_id")
+          db.from("perfis").select("id, nome, player_id, trofeus_ganhos")
         ]);
 
         if (errRank) throw new Error(errRank.message);
+
+        let perfisData = resPerfis.data;
+        if (resPerfis.error) {
+          const fallbackPerfis = await db.from("perfis").select("id, nome, player_id");
+          perfisData = fallbackPerfis.data || [];
+        }
 
         const mapaPerfis = new Map((perfisData || []).map(p => [p.id, p]));
 
         const linhas = (rankData || []).map((item, idx) => {
           const perfil = mapaPerfis.get(item.jogador_id);
+          const pts = Number(item.total_pontos ?? 0);
+          const trofeusJaGanhos = Number(perfil?.trofeus_ganhos ?? mapaTrofeusGanhosCache.get(item.jogador_id) ?? 0);
+          const { faltam, aGanhar, ganhos } = calcularMetricasTrofeu(pts, trofeusJaGanhos);
+
           return [
             `${idx + 1}º`,
             perfil?.nome || item.nome || "Sem nome",
             perfil?.player_id || "-",
             item.total_torneios ?? item.torneios_jogados ?? item.qtd_torneios ?? "-",
-            `${item.total_pontos ?? 0} pts`
+            `${pts} pts`,
+            `${faltam} pts`,
+            aGanhar,
+            ganhos
           ];
         });
 
@@ -2117,7 +2260,7 @@
           titulo: "Pontuação Geral da Liga",
           subtitulo: `Gerado em ${new Date().toLocaleDateString("pt-BR")} • Total de ${linhas.length} jogador(es)`,
           nomeArquivo: `ranking-geral-${new Date().toISOString().slice(0, 10)}`,
-          colunas: ["Posição", "Jogador", "ID", "Torneios", "Pontos"],
+          colunas: ["Posição", "Jogador", "ID", "Torneios", "Pontos", "Faltam p/ Troféu", "Troféus a Ganhar", "Troféus Ganhos"],
           linhas
         };
       }
@@ -2216,7 +2359,7 @@
           mostrarAlerta("Arquivo CSV baixado com sucesso!");
         } else if (formato === "pdf") {
           const { jsPDF } = window.jspdf;
-          const doc = new jsPDF();
+          const doc = new jsPDF({ orientation: tipo === "geral" ? "landscape" : "portrait" });
 
           doc.setFontSize(16);
           doc.setTextColor(15, 23, 42);
@@ -2237,14 +2380,23 @@
               fontStyle: "bold"
             },
             styles: {
-              fontSize: 9.5,
-              cellPadding: 3.5
+              fontSize: 9,
+              cellPadding: 3
             },
-            columnStyles: {
-              0: { halign: "center", cellWidth: 22 },
-              3: { halign: "center" },
-              4: { halign: "right", fontStyle: "bold" }
-            }
+            columnStyles: tipo === "geral"
+              ? {
+                  0: { halign: "center", cellWidth: 20 },
+                  3: { halign: "center" },
+                  4: { halign: "right", fontStyle: "bold" },
+                  5: { halign: "center" },
+                  6: { halign: "center" },
+                  7: { halign: "center" }
+                }
+              : {
+                  0: { halign: "center", cellWidth: 22 },
+                  3: { halign: "center" },
+                  4: { halign: "right", fontStyle: "bold" }
+                }
           });
 
           doc.save(`${dados.nomeArquivo}.pdf`);
