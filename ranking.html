@@ -424,10 +424,10 @@
       <div class="nav-actions">
         <button id="btn-tema" class="btn btn-outline btn-sm" onclick="alternarTema()">☀️ Modo Claro</button>
         <div id="user-chip" class="user-chip hidden"></div>
+        <a id="btn-config" href="settings.html" class="btn btn-outline btn-sm hidden">⚙️ Configuração de Conta</a>
         <a id="btn-login-page" href="index.html" class="btn">Entrar / Cadastrar</a>
         <button id="btn-logout" class="btn btn-outline hidden" onclick="fazerLogout()">Sair</button>
       </div>
-    </div>
   </nav>
 
   <main class="container">
@@ -540,11 +540,11 @@
     <section id="sec-ultimos4" class="hidden">
       <div id="stats-ultimos4" class="grid-2 hidden" style="margin-bottom: 24px;">
         <div class="stat-box">
-          <div class="stat-label">Sua Posição (Últimos 4)</div>
+          <div class="stat-label">Sua Posição (Últimos 4 torneios)</div>
           <div id="ultimos4-meu-rank" class="stat-value">-</div>
         </div>
         <div class="stat-box">
-          <div class="stat-label">Pontos (Últimos 4)</div>
+          <div class="stat-label">Pontos (Últimos 4 torneios)</div>
           <div id="ultimos4-meus-pontos" class="stat-value">0 pts</div>
         </div>
       </div>
@@ -1148,6 +1148,7 @@
 
       const btnLogin = document.getElementById("btn-login-page");
       const btnLogout = document.getElementById("btn-logout");
+      const btnConfig = document.getElementById("btn-config");
       const userChip = document.getElementById("user-chip");
       const tabPerfil = document.getElementById("btn-tab-perfil");
       const tabAdmin = document.getElementById("btn-tab-admin");
@@ -1155,6 +1156,7 @@
       if (usuarioAtual) {
         btnLogin.classList.add("hidden");
         btnLogout.classList.remove("hidden");
+        btnConfig.classList.remove("hidden");
         userChip.classList.remove("hidden");
 
         const nomeExibicao = perfilAtual ? perfilAtual.nome : usuarioAtual.email;
