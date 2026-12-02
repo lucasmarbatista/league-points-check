@@ -126,15 +126,12 @@
       text-decoration: none;
       letter-spacing: -0.02em;
     }
-    .brand-icon {
-      background: var(--primary);
-      color: #ffffff;
-      width: 34px;
-      height: 34px;
-      border-radius: 8px;
-      display: grid;
-      place-items: center;
-      font-size: 18px;
+    .brand-logo {
+      height: 36px;
+      width: auto;
+      object-fit: contain;
+      border-radius: 6px;
+      display: block;
     }
 
     .nav-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
@@ -420,8 +417,8 @@
   <nav class="navbar">
     <div class="nav-inner">
       <a href="ranking.html" class="brand">
-        <span class="brand-icon">🏆</span>
-        <span>Liga & Ranking</span>
+        <img src="images/leitura-logo.png" alt="Logo da Liga" class="brand-logo">
+        <span>Ranking de Liga</span>
       </a>
 
       <div class="nav-actions">
