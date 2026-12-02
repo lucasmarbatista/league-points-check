@@ -495,7 +495,7 @@
     }
     .novo-torneio-header label {
       margin: 0;
-      font-size: 14px;
+      font-size: 18px;
       color: var(--text);
     }
     .novo-torneio-row {
@@ -547,30 +547,49 @@
       background: #059669;
       color: #ffffff;
     }
+    .btn.btn-danger,
     .btn.btn-remove-row {
-      height: 38px;
-      width: 38px;
-      padding: 0;
       background: rgba(239, 68, 68, 0.08);
       border: 1px solid rgba(239, 68, 68, 0.28);
       color: #f87171;
-      border-radius: 8px;
     }
+    .btn.btn-danger:hover,
     .btn.btn-remove-row:hover {
       background: rgba(239, 68, 68, 0.18);
       border-color: rgba(239, 68, 68, 0.5);
       color: #fca5a5;
     }
 
+    [data-theme="light"] .btn.btn-danger,
     [data-theme="light"] .btn.btn-remove-row {
       background: #fef2f2;
       border-color: #fecaca;
       color: #dc2626;
     }
+    [data-theme="light"] .btn.btn-danger:hover,
     [data-theme="light"] .btn.btn-remove-row:hover {
       background: #fee2e2;
       border-color: #fca5a5;
       color: #b91c1c;
+    }
+    .btn.btn-remove-row {
+      height: 38px;
+      width: 38px;
+      padding: 0;
+      border-radius: 8px;
+    }
+    /* Espaçamento seguro entre botões de salvar e excluir */
+    .action-group {
+      display: flex;
+      align-items: center;
+      gap: 36px;
+      flex-wrap: wrap;
+    }
+    .table-actions {
+      display: inline-flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 16px;
     }
   </style>
 </head>
@@ -805,7 +824,7 @@
           </div>
 
           <div class="novo-torneio-header">
-            <label>Jogadores e Pontuação</label>
+            <label>Adicionar Jogadores e Pontuação</label>
             <button type="button" class="btn btn-add-player" onclick="adicionarLinhaParticipanteTorneio()">+ Adicionar Jogador</button>
           </div>
 
@@ -899,7 +918,7 @@
               </div>
             </div>
 
-            <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom: 24px;">
+            <div class="action-group" style="margin-bottom: 24px;">
               <button class="btn" onclick="salvarEdicaoJogador()">Salvar Alterações</button>
               <button class="btn btn-danger" onclick="excluirJogador()">Excluir Jogador</button>
             </div>
@@ -972,7 +991,7 @@
               </div>
             </div>
 
-            <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <div class="action-group">
               <button class="btn" onclick="salvarEdicaoTorneio()">Salvar Alterações</button>
               <button class="btn btn-danger" onclick="excluirTorneio()">Excluir Torneio</button>
             </div>
@@ -1529,9 +1548,11 @@
             <td>
               <input type="number" id="edit-pts-${p.id}" class="inline-pts" value="${p.pontos}" min="0">
             </td>
-            <td style="text-align: right; white-space: nowrap;">
-              <button class="btn btn-sm" onclick="atualizarParticipacao(${p.id})">Salvar</button>
-              <button class="btn btn-sm btn-danger" onclick="excluirParticipacao(${p.id})">Excluir</button>
+            <td style="text-align: right;">
+              <div class="table-actions">
+                <button class="btn btn-sm" onclick="salvarEdicaoParticipacao(${p.id})">Salvar</button>
+                <button class="btn btn-danger btn-sm" onclick="excluirParticipacao(${p.id})">Excluir</button>
+              </div>
             </td>
           </tr>
         `;
@@ -1759,6 +1780,11 @@
       }
 
       const linhas = Array.from(document.querySelectorAll("#adm-torneio-lista-jogadores .novo-torneio-row"));
+
+      if (linhas.length === 0) {
+        return mostrarAlerta("Adicione pelo menos um jogador e sua pontuação antes de criar o torneio.", "err");
+      }
+
       const itensValidados = [];
       const idsExistentesUsados = new Set();
       const novosPlayerIdsUsados = new Set();
@@ -1787,7 +1813,7 @@
           const novoPlayerId = row.querySelector(".nt-novo-id").value.trim() || null;
 
           if (!novoNome) {
-            return mostrarAlerta(`Digite o nome do novo jogador na linha ${i + 1}.`, "err");
+            return mostrarAlerta(`ATENÇÃO. Digite o nome de um novo jogador na linha ${i + 1} para poder criar o torneio.`, "err");
           }
 
           if (novoPlayerId) {
