@@ -481,6 +481,97 @@
     .accordion-body {
       padding: 24px;
     }
+
+    /* Lista de jogadores na criação de torneio */
+    .novo-torneio-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin: 8px 0 12px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+    .novo-torneio-header label {
+      margin: 0;
+      font-size: 14px;
+      color: var(--text);
+    }
+    .novo-torneio-row {
+      display: grid;
+      grid-template-columns: 150px 1fr 95px 38px;
+      gap: 10px;
+      align-items: center;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      margin-bottom: 10px;
+    }
+    .novo-torneio-row input,
+    .novo-torneio-row select {
+      margin-bottom: 0;
+    }
+    .nt-box-novo {
+      display: grid;
+      grid-template-columns: 1fr 130px;
+      gap: 8px;
+    }
+    @media (max-width: 720px) {
+      .novo-torneio-row {
+        grid-template-columns: 1fr;
+      }
+      .nt-box-novo {
+        grid-template-columns: 1fr;
+      }
+    }
+    .btn.btn-add-player {
+      border: 2px solid #10b981;
+      background: rgba(16, 185, 129, 0.14);
+      color: #34d399;
+      font-weight: 700;
+      box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.15);
+    }
+    .btn.btn-add-player:hover {
+      background: #10b981;
+      color: #0b1120;
+    }
+
+    [data-theme="light"] .btn.btn-add-player {
+      border-color: #059669;
+      background: rgba(16, 185, 129, 0.12);
+      color: #047857;
+    }
+    [data-theme="light"] .btn.btn-add-player:hover {
+      background: #059669;
+      color: #ffffff;
+    }
+    .btn.btn-remove-row {
+      height: 38px;
+      width: 38px;
+      padding: 0;
+      background: rgba(239, 68, 68, 0.08);
+      border: 1px solid rgba(239, 68, 68, 0.28);
+      color: #f87171;
+      border-radius: 8px;
+    }
+    .btn.btn-remove-row:hover {
+      background: rgba(239, 68, 68, 0.18);
+      border-color: rgba(239, 68, 68, 0.5);
+      color: #fca5a5;
+    }
+
+    [data-theme="light"] .btn.btn-remove-row {
+      background: #fef2f2;
+      border-color: #fecaca;
+      color: #dc2626;
+    }
+    [data-theme="light"] .btn.btn-remove-row:hover {
+      background: #fee2e2;
+      border-color: #fca5a5;
+      color: #b91c1c;
+    }
   </style>
 </head>
 <body>
@@ -697,22 +788,30 @@
         <summary>
           <div class="accordion-title-group">
             <h2>1. Novo Torneio</h2>
-            <p>Cadastre o evento antes de lançar os pontos.</p>
+            <p>Cadastre o evento e já adicione os jogadores e pontos conquistados.</p>
           </div>
-          <span class="accordion-icon">+</span>
+          <span class="accordion-icon"></span>
         </summary>
         <div class="accordion-body">
           <div class="grid-2">
             <div>
-              <label>Nome do Torneio</label>
+              <label for="adm-torneio-nome">Nome do Torneio</label>
               <input type="text" id="adm-torneio-nome" placeholder="Ex: Liga Semanal #05">
             </div>
             <div>
-              <label>Data do Evento</label>
+              <label for="adm-torneio-data">Data do Evento</label>
               <input type="date" id="adm-torneio-data">
             </div>
           </div>
-          <button class="btn" style="width:100%;" onclick="criarTorneio()">Criar Torneio</button>
+
+          <div class="novo-torneio-header">
+            <label>Jogadores e Pontuação</label>
+            <button type="button" class="btn btn-add-player" onclick="adicionarLinhaParticipanteTorneio()">+ Adicionar Jogador</button>
+          </div>
+
+          <div id="adm-torneio-lista-jogadores"></div>
+
+          <button type="button" id="btn-criar-torneio" class="btn" style="width:100%; margin-top: 8px;" onclick="criarTorneio()">Criar Torneio</button>
         </div>
       </details>
 
@@ -1360,6 +1459,7 @@
         .order("nome");
 
       listaJogadoresCache = jogadores || [];
+      atualizarSelectsNovoTorneio();
 
       const opcoesJogadores = listaJogadoresCache
         .map(j => `<option value="${j.id}">${formatarRotuloJogador(j)}</option>`)
@@ -1580,18 +1680,210 @@
       await carregarDadosAdmin(data?.id);
     }
 
+    function gerarOpcoesJogadoresHTML(valorSelecionado = "") {
+      if (!listaJogadoresCache || listaJogadoresCache.length === 0) {
+        return `<option value="">Nenhum jogador cadastrado</option>`;
+      }
+      return listaJogadoresCache
+        .map(j => `<option value="${j.id}" ${String(j.id) === String(valorSelecionado) ? "selected" : ""}>${formatarRotuloJogador(j)}</option>`)
+        .join("");
+    }
+
+    function atualizarSelectsNovoTorneio() {
+      document.querySelectorAll("#adm-torneio-lista-jogadores .nt-select-existente").forEach(sel => {
+        const atual = sel.value;
+        sel.innerHTML = gerarOpcoesJogadoresHTML(atual);
+      });
+    }
+
+    function adicionarLinhaParticipanteTorneio() {
+      const container = document.getElementById("adm-torneio-lista-jogadores");
+      const linha = document.createElement("div");
+      linha.className = "novo-torneio-row";
+
+      linha.innerHTML = `
+        <select class="nt-tipo" onchange="alternarTipoJogadorLinha(this)">
+          <option value="novo" selected>Novo Jogador</option>
+          <option value="existente">Cadastrado</option>
+        </select>
+
+        <div class="nt-campo-jogador">
+          <div class="nt-box-existente hidden">
+            <select class="nt-select-existente">${gerarOpcoesJogadoresHTML()}</select>
+          </div>
+          <div class="nt-box-novo">
+            <input type="text" class="nt-novo-nome" placeholder="Nome / Nick do jogador">
+            <input type="text" class="nt-novo-id" placeholder="ID (opcional)">
+          </div>
+        </div>
+
+        <input type="number" class="nt-pontos" value="3" min="0" placeholder="Pts" title="Pontos ganhos">
+
+        <button type="button" class="btn btn-remove-row" title="Remover jogador" aria-label="Remover jogador" onclick="this.closest('.novo-torneio-row').remove()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="3 6 5 6 21 6"></polyline>
+            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+            <path d="M10 11v6"></path>
+            <path d="M14 11v6"></path>
+            <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
+          </svg>
+        </button>
+      `;
+
+      container.appendChild(linha);
+      linha.querySelector(".nt-novo-nome").focus();
+    }
+
+    function alternarTipoJogadorLinha(selectEl) {
+      const row = selectEl.closest(".novo-torneio-row");
+      const boxExistente = row.querySelector(".nt-box-existente");
+      const boxNovo = row.querySelector(".nt-box-novo");
+
+      if (selectEl.value === "novo") {
+        boxExistente.classList.add("hidden");
+        boxNovo.classList.remove("hidden");
+        row.querySelector(".nt-novo-nome").focus();
+      } else {
+        boxNovo.classList.add("hidden");
+        boxExistente.classList.remove("hidden");
+      }
+    }
+
     async function criarTorneio() {
       const nome = document.getElementById("adm-torneio-nome").value.trim();
       const data = document.getElementById("adm-torneio-data").value;
-      if (!nome || !data) return mostrarAlerta("Preencha o nome e a data do torneio.", "err");
+      const btn = document.getElementById("btn-criar-torneio");
 
-      const { error } = await db.from("torneios").insert([{ nome, data }]);
-      if (error) return mostrarAlerta("Erro: " + error.message, "err");
+      if (!nome || !data) {
+        return mostrarAlerta("Preencha o nome e a data do torneio.", "err");
+      }
 
-      document.getElementById("adm-torneio-nome").value = "";
-      mostrarAlerta("Torneio cadastrado com sucesso!");
-      await carregarRanking();
-      await carregarDadosAdmin();
+      const linhas = Array.from(document.querySelectorAll("#adm-torneio-lista-jogadores .novo-torneio-row"));
+      const itensValidados = [];
+      const idsExistentesUsados = new Set();
+      const novosPlayerIdsUsados = new Set();
+
+      for (let i = 0; i < linhas.length; i++) {
+        const row = linhas[i];
+        const tipo = row.querySelector(".nt-tipo").value;
+        const pontos = Number(row.querySelector(".nt-pontos").value);
+
+        if (Number.isNaN(pontos) || pontos < 0) {
+          return mostrarAlerta(`Pontuação inválida na linha ${i + 1}.`, "err");
+        }
+
+        if (tipo === "existente") {
+          const jogadorId = row.querySelector(".nt-select-existente").value;
+          if (!jogadorId) {
+            return mostrarAlerta(`Selecione um jogador cadastrado na linha ${i + 1}.`, "err");
+          }
+          if (idsExistentesUsados.has(jogadorId)) {
+            return mostrarAlerta(`O mesmo jogador foi selecionado mais de uma vez (linha ${i + 1}).`, "err");
+          }
+          idsExistentesUsados.add(jogadorId);
+          itensValidados.push({ tipo: "existente", jogador_id: jogadorId, pontos });
+        } else {
+          const novoNome = row.querySelector(".nt-novo-nome").value.trim();
+          const novoPlayerId = row.querySelector(".nt-novo-id").value.trim() || null;
+
+          if (!novoNome) {
+            return mostrarAlerta(`Digite o nome do novo jogador na linha ${i + 1}.`, "err");
+          }
+
+          if (novoPlayerId) {
+            const chaveId = novoPlayerId.toLowerCase();
+            const duplicadoBanco = listaJogadoresCache.find(
+              j => j.player_id && j.player_id.toLowerCase() === chaveId
+            );
+            if (duplicadoBanco) {
+              return mostrarAlerta(`Linha ${i + 1}: o ID "${novoPlayerId}" já pertence a "${duplicadoBanco.nome}".`, "err");
+            }
+            if (novosPlayerIdsUsados.has(chaveId)) {
+              return mostrarAlerta(`Linha ${i + 1}: o ID "${novoPlayerId}" está repetido em outra linha.`, "err");
+            }
+            novosPlayerIdsUsados.add(chaveId);
+          }
+
+          itensValidados.push({ tipo: "novo", nome: novoNome, player_id: novoPlayerId, pontos });
+        }
+      }
+
+      btn.disabled = true;
+      btn.innerText = "Salvando torneio...";
+
+      try {
+        // 1. Cadastra os novos jogadores primeiro (se houver)
+        const participacoesFinais = [];
+
+        for (const item of itensValidados) {
+          if (item.tipo === "existente") {
+            participacoesFinais.push({
+              jogador_id: item.jogador_id,
+              pontos: item.pontos
+            });
+          } else {
+            const { data: perfilCriado, error: errPerfil } = await db
+              .from("perfis")
+              .insert([{ nome: item.nome, player_id: item.player_id, is_admin: false }])
+              .select("id")
+              .single();
+
+            if (errPerfil) {
+              throw new Error(`Erro ao cadastrar "${item.nome}": ${errPerfil.message}`);
+            }
+
+            participacoesFinais.push({
+              jogador_id: perfilCriado.id,
+              pontos: item.pontos
+            });
+          }
+        }
+
+        // 2. Cria o torneio e obtém o ID gerado
+        const { data: torneioCriado, error: errTorneio } = await db
+          .from("torneios")
+          .insert([{ nome, data }])
+          .select("id")
+          .single();
+
+        if (errTorneio) {
+          throw new Error(`Erro ao criar torneio: ${errTorneio.message}`);
+        }
+
+        // 3. Lança todas as participações de uma vez
+        if (participacoesFinais.length > 0) {
+          const registros = participacoesFinais.map(p => ({
+            torneio_id: torneioCriado.id,
+            jogador_id: p.jogador_id,
+            pontos: p.pontos
+          }));
+
+          const { error: errParts } = await db
+            .from("participacoes")
+            .insert(registros);
+
+          if (errParts) {
+            throw new Error(`Torneio criado, mas houve erro ao lançar pontos: ${errParts.message}`);
+          }
+        }
+
+        document.getElementById("adm-torneio-nome").value = "";
+        document.getElementById("adm-torneio-lista-jogadores").innerHTML = "";
+
+        const msgSucesso = participacoesFinais.length > 0
+          ? `Torneio "${nome}" criado e ${participacoesFinais.length} pontuação(ões) lançada(s)!`
+          : `Torneio "${nome}" cadastrado com sucesso!`;
+
+        mostrarAlerta(msgSucesso);
+        await carregarRanking();
+        await carregarDadosJogador();
+        await carregarDadosAdmin();
+      } catch (erro) {
+        mostrarAlerta(erro.message, "err");
+      } finally {
+        btn.disabled = false;
+        btn.innerText = "Criar Torneio";
+      }
     }
 
     function carregarDetalhesTorneioEdicao() {
