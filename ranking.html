@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Ranking da Liga</title>
+  <title>Pontuação da Liga</title>
   <script>
     if (localStorage.getItem("tema") === "light") {
       document.documentElement.setAttribute("data-theme", "light");
@@ -13,6 +13,12 @@
   <!-- Biblioteca para exportar -->
   <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
+  <!-- Calendário no formato dd/mm/aaaa -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/themes/dark.css">
+  <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+  <script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/pt.js"></script>
+
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
@@ -360,7 +366,7 @@
     }
     .year-select {
       width: auto;
-      min-width: 120px;
+      min-width: 135px;
       margin: 0;
       padding: 8px 12px;
       font-weight: 600;
@@ -613,6 +619,26 @@
       gap: 8px;
       flex-wrap: wrap;
     }
+    /* Ajuste visual do calendário no modo claro */
+    [data-theme="light"] .flatpickr-calendar {
+      background: #ffffff;
+      border-color: #e2e8f0;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.12);
+    }
+    [data-theme="light"] .flatpickr-months .flatpickr-month,
+    [data-theme="light"] .flatpickr-weekdays,
+    [data-theme="light"] span.flatpickr-weekday {
+      background: #f8fafc;
+      color: #0f172a;
+      fill: #0f172a;
+    }
+    [data-theme="light"] .flatpickr-day {
+      color: #0f172a;
+    }
+    [data-theme="light"] .flatpickr-day:hover {
+      background: #eef2ff;
+      border-color: #c7d2fe;
+    }
   </style>
 </head>
 <body>
@@ -621,7 +647,7 @@
     <div class="nav-inner">
       <a href="ranking.html" class="brand">
         <img src="images/leitura-logo.png" alt="Logo da Liga" class="brand-logo">
-        <span>Ranking de Liga</span>
+        <span>Pontuação de Liga</span>
       </a>
 
       <div class="nav-actions">
@@ -639,8 +665,8 @@
 
     <!-- ORDEM DAS ABAS: MENSAL -> GERAL -> ÚLTIMOS 4 -> PERFIL -> ADMIN -->
     <div class="tabs">
-      <button id="btn-tab-mensal" class="tab-btn active" onclick="trocarAba('mensal')">Ranking Mensal</button>
-      <button id="btn-tab-ranking" class="tab-btn" onclick="trocarAba('ranking')">Ranking Geral</button>
+      <button id="btn-tab-mensal" class="tab-btn active" onclick="trocarAba('mensal')">Pontuação Mensal</button>
+      <button id="btn-tab-ranking" class="tab-btn" onclick="trocarAba('ranking')">Pontuação Geral</button>
       <button id="btn-tab-ultimos4" class="tab-btn" onclick="trocarAba('ultimos4')">Últimos 4 Torneios</button>
       <button id="btn-tab-perfil" class="tab-btn hidden" onclick="trocarAba('perfil')">Minha Posição & Torneios</button>
       <button id="btn-tab-admin" class="tab-btn hidden" onclick="trocarAba('admin')">Painel Admin</button>
@@ -662,7 +688,7 @@
       <div class="card">
         <div class="card-header-row">
           <div class="card-header">
-            <h2 id="titulo-mensal">Ranking Mensal</h2>
+            <h2 id="titulo-mensal">Pontuação Mensal</h2>
             <p id="subtitulo-mensal">Pontuação acumulada pelos jogadores no mês selecionado.</p>
           </div>
           <div class="admin-export-actions hidden">
@@ -727,7 +753,7 @@
       <div class="card">
         <div class="card-header-row">
           <div class="card-header">
-            <h2>Ranking Geral</h2>
+            <h2>Pontuação Geral</h2>
             <p>Classificação geral considerando todos os torneios da liga.</p>
           </div>
           <div class="admin-export-actions hidden">
@@ -767,7 +793,7 @@
 
       <div class="card">
         <div class="card-header">
-          <h2>Ranking — Últimos 4 Torneios</h2>
+          <h2>Pontuação — Últimos 4 Torneios</h2>
           <p id="subtitulo-ultimos4">Soma de pontos dos últimos 4 torneios realizados até a data selecionada.</p>
         </div>
 
@@ -775,7 +801,7 @@
           <div class="filter-top" style="margin-bottom: 0;">
             <div class="year-group">
               <label for="filtro-data-ultimos4">Torneios até a data:</label>
-              <input type="date" id="filtro-data-ultimos4" class="year-select" onchange="renderizarTabelaUltimos4()">
+              <input type="text" id="filtro-data-ultimos4" class="year-select input-data-br" placeholder="dd/mm/aaaa" onchange="renderizarTabelaUltimos4()">
             </div>
             <button class="btn btn-outline btn-sm" onclick="resetarDataUltimos4()">Hoje</button>
           </div>
@@ -853,7 +879,7 @@
             </div>
             <div>
               <label for="adm-torneio-data">Data do Evento</label>
-              <input type="date" id="adm-torneio-data">
+              <input type="text" id="adm-torneio-data" class="input-data-br" placeholder="dd/mm/aaaa">
             </div>
           </div>
 
@@ -1021,7 +1047,7 @@
               </div>
               <div>
                 <label>Data do Evento</label>
-                <input type="date" id="adm-edit-torneio-data">
+                <input type="text" id="adm-edit-torneio-data" class="input-data-br" placeholder="dd/mm/aaaa">
               </div>
             </div>
 
@@ -1060,6 +1086,33 @@
       atualizarBotaoTema();
     }
     atualizarBotaoTema();
+
+    // Inicializa calendários no formato dd/mm/aaaa mantendo valor interno YYYY-MM-DD
+    const pickersData = {};
+    function inicializarCamposDataBR() {
+      if (typeof flatpickr === "undefined") return;
+      document.querySelectorAll(".input-data-br").forEach(el => {
+        pickersData[el.id] = flatpickr(el, {
+          locale: "pt",
+          dateFormat: "Y-m-d",
+          altInput: true,
+          altFormat: "d/m/Y",
+          allowInput: true
+        });
+      });
+    }
+
+    function definirDataInput(id, dataISO) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      if (pickersData[id]) {
+        pickersData[id].setDate(dataISO || null, false);
+      } else {
+        el.value = dataISO || "";
+      }
+    }
+
+    inicializarCamposDataBR();
 
     let usuarioAtual = null;
     let perfilAtual = null;
@@ -1110,14 +1163,14 @@
     }
 
     function resetarDataUltimos4() {
-      document.getElementById("filtro-data-ultimos4").value = obterDataHojeISO();
+      definirDataInput("filtro-data-ultimos4", obterDataHojeISO());
       renderizarTabelaUltimos4();
     }
 
     async function carregarRanking() {
       const inputData = document.getElementById("filtro-data-ultimos4");
       if (!inputData.value) {
-        inputData.value = obterDataHojeISO();
+        definirDataInput("filtro-data-ultimos4", obterDataHojeISO());
       }
 
       const [resGeral, resParts, resTorneios] = await Promise.all([
@@ -1494,7 +1547,7 @@
     }
 
     async function carregarDadosAdmin(selecionarJogadorId = null) {
-      document.getElementById("adm-torneio-data").valueAsDate = new Date();
+      definirDataInput("adm-torneio-data", obterDataHojeISO());
 
       // 1. Carrega torneios
       const { data: torneios } = await db
@@ -1965,7 +2018,7 @@
 
       box.classList.remove("hidden");
       document.getElementById("adm-edit-torneio-nome").value = torneio.nome;
-      document.getElementById("adm-edit-torneio-data").value = torneio.data ? torneio.data.split("T")[0] : "";
+      definirDataInput("adm-edit-torneio-data", torneio.data ? torneio.data.split("T")[0] : "");
     }
 
     async function salvarEdicaoTorneio() {
@@ -2061,7 +2114,7 @@
         });
 
         return {
-          titulo: "Ranking Geral da Liga",
+          titulo: "Pontuação Geral da Liga",
           subtitulo: `Gerado em ${new Date().toLocaleDateString("pt-BR")} • Total de ${linhas.length} jogador(es)`,
           nomeArquivo: `ranking-geral-${new Date().toISOString().slice(0, 10)}`,
           colunas: ["Posição", "Jogador", "ID", "Torneios", "Pontos"],
@@ -2086,7 +2139,7 @@
       const idsTorneios = (torneiosMes || []).map(t => t.id);
       if (idsTorneios.length === 0) {
         return {
-          titulo: `Ranking Mensal (${mes}/${ano})`,
+          titulo: `Pontuação Mensal (${mes}/${ano})`,
           subtitulo: "Nenhum torneio registrado neste mês.",
           nomeArquivo: `ranking-mensal-${ano}-${mes}`,
           colunas: ["Posição", "Jogador", "ID", "Torneios no Mês", "Pontos no Mês"],
@@ -2125,7 +2178,7 @@
       ]);
 
       return {
-        titulo: `Ranking Mensal — ${NOMES_MESES[mes]}/${ano}`,
+        titulo: `Pontuação Mensal — ${NOMES_MESES[mes]}/${ano}`,
         subtitulo: `Gerado em ${new Date().toLocaleDateString("pt-BR")} • ${idsTorneios.length} torneio(s) no mês`,
         nomeArquivo: `ranking-mensal-${ano}-${mes}`,
         colunas: ["Posição", "Jogador", "ID", "Torneios no Mês", "Pontos no Mês"],
