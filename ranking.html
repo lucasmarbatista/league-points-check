@@ -10,9 +10,11 @@
     }
   </script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <!-- Biblioteca para exportar -->
+  <!-- Biblioteca para exportar PDF -->
   <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
+  <!-- Biblioteca para ler planilhas (.xlsx / .xls / .csv) -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <!-- Calendário no formato dd/mm/aaaa -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/themes/dark.css">
@@ -50,12 +52,12 @@
       --rank3-bg: rgba(217, 119, 6, 0.22);
       --rank3-text: #fdba74;
       --rank3-border: rgba(217, 119, 6, 0.45);
-      --alert-ok-bg: rgba(34, 197, 94, 0.15);
+      --alert-ok-bg: #122b22;
       --alert-ok-text: #86efac;
-      --alert-ok-border: rgba(34, 197, 94, 0.35);
-      --alert-err-bg: rgba(239, 68, 68, 0.15);
+      --alert-ok-border: #166534;
+      --alert-err-bg: #2f1519;
       --alert-err-text: #fca5a5;
-      --alert-err-border: rgba(239, 68, 68, 0.35);
+      --alert-err-border: #991b1b;
     }
 
     [data-theme="light"] {
@@ -365,7 +367,6 @@
       font-size: 13px;
       font-weight: 600;
     }
-
     .admin-tag {
       background: var(--admin-bg);
       color: var(--admin-text);
@@ -382,10 +383,41 @@
       font-size: 13px;
     }
 
-    .alert { padding: 12px 16px; border-radius: 8px; margin-bottom: 20px; font-size: 14px; font-weight: 500; }
+    /* Alerta flutuante sempre visível na tela */
+    .alert {
+      position: fixed;
+      top: 76px;
+      right: 20px;
+      z-index: 9999;
+      max-width: 440px;
+      padding: 14px 18px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.4);
+    }
     .alert.ok { background: var(--alert-ok-bg); color: var(--alert-ok-text); border: 1px solid var(--alert-ok-border); }
     .alert.err { background: var(--alert-err-bg); color: var(--alert-err-text); border: 1px solid var(--alert-err-border); }
     .hidden { display: none !important; }
+
+    /* Caixa de status fixa dentro da Seção 7 */
+    .import-status-box {
+      padding: 14px 16px;
+      border-radius: 10px;
+      margin-top: 14px;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    .import-status-box.err {
+      background: var(--alert-err-bg);
+      color: var(--alert-err-text);
+      border: 1px solid var(--alert-err-border);
+    }
+    .import-status-box.ok {
+      background: var(--alert-ok-bg);
+      color: var(--alert-ok-text);
+      border: 1px solid var(--alert-ok-border);
+    }
 
     /* Filtros (Mensal e Últimos 4) */
     .filter-panel {
@@ -572,13 +604,46 @@
     .novo-torneio-row select {
       margin-bottom: 0;
     }
+
+    /* Lista editável na importação inicial (Seção 7) */
+    .import-inicial-cols {
+      display: grid;
+      grid-template-columns: 150px 1fr 90px 90px 38px;
+      gap: 10px;
+      padding: 0 10px 6px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+    .import-inicial-row {
+      display: grid;
+      grid-template-columns: 150px 1fr 90px 90px 38px;
+      gap: 10px;
+      align-items: center;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      margin-bottom: 10px;
+    }
+    .import-inicial-row input,
+    .import-inicial-row select {
+      margin-bottom: 0;
+    }
+
     .nt-box-novo {
       display: grid;
       grid-template-columns: 1fr 130px;
       gap: 8px;
     }
     @media (max-width: 720px) {
-      .novo-torneio-row {
+      .import-inicial-cols {
+        display: none;
+      }
+      .novo-torneio-row,
+      .import-inicial-row {
         grid-template-columns: 1fr;
       }
       .nt-box-novo {
@@ -708,13 +773,13 @@
     </div>
   </nav>
 
-  <main class="container">
-    <div id="alerta" class="alert hidden"></div>
+  <div id="alerta" class="alert hidden"></div>
 
+  <main class="container">
     <!-- ORDEM DAS ABAS: MENSAL -> GERAL -> ÚLTIMOS 4 -> PERFIL -> ADMIN -->
     <div class="tabs">
-      <button id="btn-tab-ranking" class="tab-btn" onclick="trocarAba('ranking')">Pontuação Geral</button>
       <button id="btn-tab-mensal" class="tab-btn active" onclick="trocarAba('mensal')">Pontuação Mensal</button>
+      <button id="btn-tab-ranking" class="tab-btn" onclick="trocarAba('ranking')">Pontuação Geral</button>
       <button id="btn-tab-ultimos4" class="tab-btn" onclick="trocarAba('ultimos4')">Últimos 4 Torneios</button>
       <button id="btn-tab-perfil" class="tab-btn hidden" onclick="trocarAba('perfil')">Minha Posição & Torneios</button>
       <button id="btn-tab-admin" class="tab-btn hidden" onclick="trocarAba('admin')">Painel Admin</button>
@@ -1018,7 +1083,7 @@
         <summary>
           <div class="accordion-title-group">
             <h2>4. Editar Dados do Jogador, Troféus & Pontos</h2>
-            <p>Altere o nome, ID, troféus já entregues, permissão ou corrija pontos lançados em torneios.</p>
+            <p>Altere o nome, ID, troféus já entregues, tipo de acesso ou corrija pontos lançados em torneios.</p>
           </div>
           <span class="accordion-icon"></span>
         </summary>
@@ -1129,6 +1194,57 @@
           </div>
         </div>
       </details>
+
+      <!-- 7. Importar Pontuação Inicial via Planilha (Uso Único) -->
+      <details class="admin-accordion">
+        <summary>
+          <div class="accordion-title-group">
+            <h2>7. Importar Pontuação Inicial (Planilha)</h2>
+            <p>Suba sua planilha (.xlsx ou .csv) e revise/edite cada jogador antes de enviar, sem criar torneio.</p>
+          </div>
+          <span class="accordion-icon"></span>
+        </summary>
+        <div class="accordion-body">
+          <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 14px;">
+            <label for="adm-arquivo-inicial" class="btn btn-outline" style="margin: 0; cursor: pointer;">
+              📂 Escolher Planilha (.xlsx / .csv)
+            </label>
+            <input type="file" id="adm-arquivo-inicial" accept=".xlsx,.xls,.csv" class="hidden" onchange="preVisualizarPlanilhaInicial(event)">
+            <span id="adm-nome-arquivo-inicial" style="font-size: 13px; color: var(--muted);">Nenhum arquivo selecionado</span>
+          </div>
+
+          <div id="adm-preview-inicial" class="hidden">
+            <div class="novo-torneio-header">
+              <label id="adm-resumo-inicial">Revisar Jogadores e Pontuação Inicial</label>
+              <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                <button type="button" class="btn btn-outline btn-sm" onclick="limparListaImportacaoInicial()">Limpar Lista</button>
+                <button type="button" class="btn btn-add-player" onclick="adicionarLinhaImportacaoInicial()">+ Adicionar Jogador</button>
+              </div>
+            </div>
+
+            <div class="import-inicial-cols">
+              <span>Tipo</span>
+              <span>Jogador / ID</span>
+              <span>Pontos</span>
+              <span>Troféus</span>
+              <span></span>
+            </div>
+
+            <div id="adm-inicial-lista-jogadores"></div>
+
+            <div id="adm-status-inicial" class="import-status-box hidden"></div>
+
+            <button type="button" id="btn-confirmar-importacao-inicial" class="btn" style="width: 100%; margin-top: 12px;" onclick="executarImportacaoInicial(false)">
+              Subir Pontuação Inicial Agora
+            </button>
+
+            <button type="button" id="btn-fallback-importacao-inicial" class="btn btn-outline hidden" style="width: 100%; margin-top: 10px;" onclick="executarImportacaoInicial(true)">
+              Importar Sem Mexer no Supabase (Criar Registro "Pontuação Inicial")
+            </button>
+          </div>
+        </div>
+      </details>
+
     </section>
   </main>
 
@@ -1141,6 +1257,12 @@
     const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
     const PONTOS_POR_TROFEU = 40;
+    const NOME_EVENTO_INICIAL = "Pontuação Inicial";
+
+    function ehRegistroInicial(torneioObj) {
+      if (!torneioObj) return true;
+      return String(torneioObj.nome || "").trim().toLowerCase() === NOME_EVENTO_INICIAL.toLowerCase();
+    }
 
     function calcularMetricasTrofeu(totalPontos, trofeusJaGanhos = 0) {
       const pts = Math.max(0, Number(totalPontos || 0));
@@ -1213,17 +1335,21 @@
       "09": "Setembro", "10": "Outubro", "11": "Novembro", "12": "Dezembro"
     };
 
+    let timerAlerta = null;
     function mostrarAlerta(texto, tipo = "ok") {
       const el = document.getElementById("alerta");
       el.innerText = texto;
       el.className = `alert ${tipo}`;
       el.classList.remove("hidden");
-      setTimeout(() => el.classList.add("hidden"), 5000);
+      if (timerAlerta) clearTimeout(timerAlerta);
+      timerAlerta = setTimeout(() => el.classList.add("hidden"), tipo === "err" ? 9000 : 5000);
     }
 
     function formatarDataBR(dataISO) {
       if (!dataISO) return "-";
-      const [ano, mes, dia] = dataISO.split("T")[0].split("-");
+      const limpa = dataISO.split("T")[0];
+      if (limpa === "2000-01-01") return "-";
+      const [ano, mes, dia] = limpa.split("-");
       return `${dia}/${mes}/${ano}`;
     }
 
@@ -1290,6 +1416,7 @@
       const anosSet = new Set([String(new Date().getFullYear())]);
 
       todasParticipacoesCache.forEach(p => {
+        if (ehRegistroInicial(p.torneios)) return;
         const dataStr = p.torneios?.data;
         if (dataStr) {
           const ano = dataStr.split("T")[0].split("-")[0];
@@ -1341,6 +1468,7 @@
       const mapaJogadores = new Map();
 
       todasParticipacoesCache.forEach(p => {
+        if (ehRegistroInicial(p.torneios)) return;
         const dataStr = p.torneios?.data;
         if (!dataStr) return;
 
@@ -1468,10 +1596,12 @@
 
       const mapaTorneios = new Map();
       todosTorneiosPublicosCache.forEach(t => {
-        if (t.data) mapaTorneios.set(t.id, { id: t.id, nome: t.nome, data: t.data.split("T")[0] });
+        if (t.data && !ehRegistroInicial(t)) {
+          mapaTorneios.set(t.id, { id: t.id, nome: t.nome, data: t.data.split("T")[0] });
+        }
       });
       todasParticipacoesCache.forEach(p => {
-        if (p.torneios?.data && !mapaTorneios.has(p.torneio_id)) {
+        if (p.torneios?.data && !ehRegistroInicial(p.torneios) && !mapaTorneios.has(p.torneio_id)) {
           mapaTorneios.set(p.torneio_id, {
             id: p.torneio_id,
             nome: p.torneios.nome || "Torneio",
@@ -1645,10 +1775,11 @@
       }
 
       data.forEach(item => {
+        const nomeEvento = item.torneios ? item.torneios.nome : NOME_EVENTO_INICIAL;
         tbody.innerHTML += `
           <tr>
             <td>${formatarDataBR(item.torneios?.data)}</td>
-            <td><strong>${item.torneios?.nome || "-"}</strong></td>
+            <td><strong>${nomeEvento}</strong></td>
             <td style="text-align: right;"><span class="pts-pill">+${item.pontos} pts</span></td>
           </tr>
         `;
@@ -1759,10 +1890,11 @@
       }
 
       parts.forEach(p => {
+        const nomeEvento = p.torneios ? p.torneios.nome : NOME_EVENTO_INICIAL;
         tbody.innerHTML += `
           <tr>
             <td>${formatarDataBR(p.torneios?.data)}</td>
-            <td>${p.torneios?.nome || "-"}</td>
+            <td>${nomeEvento}</td>
             <td>
               <input type="number" id="edit-pts-${p.id}" class="inline-pts" value="${p.pontos}" min="0">
             </td>
@@ -1935,7 +2067,7 @@
     }
 
     function atualizarSelectsNovoTorneio() {
-      document.querySelectorAll("#adm-torneio-lista-jogadores .nt-select-existente").forEach(sel => {
+      document.querySelectorAll(".nt-select-existente").forEach(sel => {
         const atual = sel.value;
         sel.innerHTML = gerarOpcoesJogadoresHTML(atual);
       });
@@ -1980,7 +2112,7 @@
     }
 
     function alternarTipoJogadorLinha(selectEl) {
-      const row = selectEl.closest(".novo-torneio-row");
+      const row = selectEl.closest(".novo-torneio-row, .import-inicial-row");
       const boxExistente = row.querySelector(".nt-box-existente");
       const boxNovo = row.querySelector(".nt-box-novo");
 
@@ -2062,7 +2194,6 @@
       btn.innerText = "Salvando torneio...";
 
       try {
-        // 1. Cadastra os novos jogadores primeiro (se houver)
         const participacoesFinais = [];
 
         for (const item of itensValidados) {
@@ -2089,7 +2220,6 @@
           }
         }
 
-        // 2. Cria o torneio e obtém o ID gerado
         const { data: torneioCriado, error: errTorneio } = await db
           .from("torneios")
           .insert([{ nome, data }])
@@ -2100,7 +2230,6 @@
           throw new Error(`Erro ao criar torneio: ${errTorneio.message}`);
         }
 
-        // 3. Lança todas as participações de uma vez
         if (participacoesFinais.length > 0) {
           const registros = participacoesFinais.map(p => ({
             torneio_id: torneioCriado.id,
@@ -2273,13 +2402,16 @@
 
       const { data: torneiosMes, error: errTorn } = await db
         .from("torneios")
-        .select("id")
+        .select("id, nome")
         .gte("data", dataInicio)
         .lte("data", dataFim);
 
       if (errTorn) throw new Error(errTorn.message);
 
-      const idsTorneios = (torneiosMes || []).map(t => t.id);
+      const idsTorneios = (torneiosMes || [])
+        .filter(t => !ehRegistroInicial(t))
+        .map(t => t.id);
+
       if (idsTorneios.length === 0) {
         return {
           titulo: `Pontuação Mensal (${mes}/${ano})`,
@@ -2404,6 +2536,391 @@
         }
       } catch (erro) {
         mostrarAlerta("Erro ao exportar: " + erro.message, "err");
+      }
+    }
+
+    // ==========================================
+    // IMPORTAÇÃO INICIAL VIA PLANILHA (EDITÁVEL)
+    // ==========================================
+    function formatarNomeCapitalizado(texto) {
+      return String(texto || "")
+        .trim()
+        .toLowerCase()
+        .replace(/(?:^|\s)\S/g, letra => letra.toUpperCase());
+    }
+
+    function exibirStatusImportacao(htmlMensagem, tipo = "err") {
+      const box = document.getElementById("adm-status-inicial");
+      if (!box) return;
+      box.innerHTML = htmlMensagem;
+      box.className = `import-status-box ${tipo}`;
+      box.classList.remove("hidden");
+    }
+
+    function limparStatusImportacao() {
+      const box = document.getElementById("adm-status-inicial");
+      const btnFallback = document.getElementById("btn-fallback-importacao-inicial");
+      if (box) box.classList.add("hidden");
+      if (btnFallback) btnFallback.classList.add("hidden");
+    }
+
+    function atualizarContadorImportacaoInicial() {
+      const total = document.querySelectorAll("#adm-inicial-lista-jogadores .import-inicial-row").length;
+      const labelResumo = document.getElementById("adm-resumo-inicial");
+      if (labelResumo) {
+        labelResumo.innerText = `Revisar Jogadores e Pontuação Inicial (${total})`;
+      }
+    }
+
+    function limparListaImportacaoInicial() {
+      document.getElementById("adm-inicial-lista-jogadores").innerHTML = "";
+      document.getElementById("adm-arquivo-inicial").value = "";
+      document.getElementById("adm-nome-arquivo-inicial").innerText = "Nenhum arquivo selecionado";
+      document.getElementById("adm-preview-inicial").classList.add("hidden");
+      limparStatusImportacao();
+    }
+
+    function adicionarLinhaImportacaoInicial(dados = null) {
+      const container = document.getElementById("adm-inicial-lista-jogadores");
+      document.getElementById("adm-preview-inicial").classList.remove("hidden");
+
+      const ehExistente = dados?.tipo === "existente" && dados?.jogador_id;
+      const linha = document.createElement("div");
+      linha.className = "import-inicial-row";
+
+      linha.innerHTML = `
+        <select class="nt-tipo" onchange="alternarTipoJogadorLinha(this)">
+          <option value="novo" ${!ehExistente ? "selected" : ""}>Novo Jogador</option>
+          <option value="existente" ${ehExistente ? "selected" : ""}>Cadastrado</option>
+        </select>
+
+        <div class="nt-campo-jogador">
+          <div class="nt-box-existente ${ehExistente ? "" : "hidden"}">
+            <select class="nt-select-existente">${gerarOpcoesJogadoresHTML(dados?.jogador_id || "")}</select>
+          </div>
+          <div class="nt-box-novo ${ehExistente ? "hidden" : ""}">
+            <input type="text" class="nt-novo-nome" placeholder="Nome / Nick do jogador">
+            <input type="text" class="nt-novo-id" placeholder="ID (opcional)">
+          </div>
+        </div>
+
+        <input type="number" class="nt-pontos" min="0" placeholder="Pts" title="Pontos iniciais">
+
+        <input type="number" class="nt-estatuas" min="0" placeholder="Troféus" title="Troféus já ganhos / entregues">
+
+        <button type="button" class="btn btn-remove-row" title="Remover jogador" aria-label="Remover jogador" onclick="this.closest('.import-inicial-row').remove(); atualizarContadorImportacaoInicial();">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="3 6 5 6 21 6"></polyline>
+            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+            <path d="M10 11v6"></path>
+            <path d="M14 11v6"></path>
+            <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
+          </svg>
+        </button>
+      `;
+
+      linha.querySelector(".nt-novo-nome").value = dados?.nome || "";
+      linha.querySelector(".nt-novo-id").value = dados?.player_id || "";
+      linha.querySelector(".nt-pontos").value = dados ? Number(dados.pontos || 0) : 0;
+      linha.querySelector(".nt-estatuas").value = dados ? Number(dados.estatuas || 0) : 0;
+
+      container.appendChild(linha);
+      atualizarContadorImportacaoInicial();
+
+      if (!dados) {
+        linha.querySelector(".nt-novo-nome").focus();
+      }
+    }
+
+    async function preVisualizarPlanilhaInicial(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      limparStatusImportacao();
+      document.getElementById("adm-nome-arquivo-inicial").innerText = file.name;
+
+      try {
+        const buffer = await file.arrayBuffer();
+        const wb = XLSX.read(buffer, { type: "array" });
+        const ws = wb.Sheets[wb.SheetNames[0]];
+        const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "" });
+
+        const agrupados = new Map();
+
+        for (const r of rows) {
+          const colId = String(r[0] ?? "").trim();
+          const colNome = String(r[1] ?? "").trim();
+          const colPts = Number(r[2]);
+          const colEstatuas = Math.max(0, Math.floor(Number(r[6] || 0)));
+
+          if (colId.toUpperCase().startsWith("TABELA PLAYERS") || colId.toUpperCase() === "DATA") {
+            break;
+          }
+
+          if (!colNome || Number.isNaN(colPts) || colPts <= 0) continue;
+          if (["PLAYERS", "JOGADOR", "NOME"].includes(colNome.toUpperCase())) continue;
+
+          const nomeFormatado = formatarNomeCapitalizado(colNome);
+          const idLimpo = /^\d+$/.test(colId) ? colId : null;
+          const chave = idLimpo ? `id:${idLimpo}:${nomeFormatado.toLowerCase()}` : `nome:${nomeFormatado.toLowerCase()}`;
+
+          if (agrupados.has(chave)) {
+            const atual = agrupados.get(chave);
+            atual.pontos += colPts;
+            atual.estatuas = Math.max(atual.estatuas, colEstatuas);
+          } else {
+            agrupados.set(chave, {
+              player_id: idLimpo,
+              nome: nomeFormatado,
+              pontos: colPts,
+              estatuas: colEstatuas
+            });
+          }
+        }
+
+        const listaExtraida = Array.from(agrupados.values());
+
+        if (listaExtraida.length === 0) {
+          document.getElementById("adm-preview-inicial").classList.add("hidden");
+          return mostrarAlerta("Nenhum jogador válido encontrado na planilha.", "err");
+        }
+
+        const container = document.getElementById("adm-inicial-lista-jogadores");
+        container.innerHTML = "";
+
+        const idsVistosNaPlanilha = new Set(
+          listaJogadoresCache
+            .filter(j => j.player_id)
+            .map(j => j.player_id.toLowerCase())
+        );
+        let idsDuplicadosLimpados = 0;
+
+        for (const item of listaExtraida) {
+          const perfilExistente = listaJogadoresCache.find(j =>
+            (item.player_id && j.player_id && j.player_id.toLowerCase() === item.player_id.toLowerCase() && j.nome.toLowerCase() === item.nome.toLowerCase()) ||
+            j.nome.toLowerCase() === item.nome.toLowerCase()
+          );
+
+          if (perfilExistente) {
+            adicionarLinhaImportacaoInicial({
+              tipo: "existente",
+              jogador_id: perfilExistente.id,
+              nome: perfilExistente.nome,
+              player_id: perfilExistente.player_id || "",
+              pontos: item.pontos,
+              estatuas: item.estatuas
+            });
+          } else {
+            let idParaLinha = item.player_id;
+            if (idParaLinha) {
+              const chaveId = idParaLinha.toLowerCase();
+              if (idsVistosNaPlanilha.has(chaveId)) {
+                idParaLinha = null;
+                idsDuplicadosLimpados++;
+              } else {
+                idsVistosNaPlanilha.add(chaveId);
+              }
+            }
+
+            adicionarLinhaImportacaoInicial({
+              tipo: "novo",
+              nome: item.nome,
+              player_id: idParaLinha || "",
+              pontos: item.pontos,
+              estatuas: item.estatuas
+            });
+          }
+        }
+
+        const avisoId = idsDuplicadosLimpados > 0
+          ? ` (${idsDuplicadosLimpados} ID(s) repetido(s) foram deixados em branco)`
+          : "";
+        mostrarAlerta(`${listaExtraida.length} jogador(es) carregado(s)! Revise abaixo antes de subir${avisoId}.`);
+      } catch (err) {
+        mostrarAlerta("Erro ao ler arquivo: " + err.message, "err");
+      }
+    }
+
+    async function executarImportacaoInicial(usarRegistroInicial = false) {
+      limparStatusImportacao();
+      const linhas = Array.from(document.querySelectorAll("#adm-inicial-lista-jogadores .import-inicial-row"));
+
+      if (linhas.length === 0) {
+        return mostrarAlerta("Adicione ou carregue pelo menos um jogador antes de importar.", "err");
+      }
+
+      const itensValidados = [];
+      const idsExistentesUsados = new Set();
+      const novosPlayerIdsUsados = new Set();
+
+      for (let i = 0; i < linhas.length; i++) {
+        const row = linhas[i];
+        const tipo = row.querySelector(".nt-tipo").value;
+        const pontos = Number(row.querySelector(".nt-pontos").value);
+        const estatuas = Math.floor(Number(row.querySelector(".nt-estatuas").value || 0));
+
+        if (Number.isNaN(pontos) || pontos < 0) {
+          return mostrarAlerta(`Pontuação inválida na linha ${i + 1}.`, "err");
+        }
+        if (Number.isNaN(estatuas) || estatuas < 0) {
+          return mostrarAlerta(`Quantidade de troféus inválida na linha ${i + 1}.`, "err");
+        }
+
+        if (tipo === "existente") {
+          const jogadorId = row.querySelector(".nt-select-existente").value;
+          if (!jogadorId) {
+            return mostrarAlerta(`Selecione um jogador cadastrado na linha ${i + 1}.`, "err");
+          }
+          if (idsExistentesUsados.has(jogadorId)) {
+            return mostrarAlerta(`O mesmo jogador cadastrado foi selecionado mais de uma vez (linha ${i + 1}).`, "err");
+          }
+          idsExistentesUsados.add(jogadorId);
+          itensValidados.push({ tipo: "existente", jogador_id: jogadorId, pontos, estatuas });
+        } else {
+          const novoNome = row.querySelector(".nt-novo-nome").value.trim();
+          const novoPlayerId = row.querySelector(".nt-novo-id").value.trim() || null;
+
+          if (!novoNome) {
+            return mostrarAlerta(`Digite o nome do jogador na linha ${i + 1}.`, "err");
+          }
+
+          if (novoPlayerId) {
+            const chaveId = novoPlayerId.toLowerCase();
+            const duplicadoBanco = listaJogadoresCache.find(
+              j => j.player_id && j.player_id.toLowerCase() === chaveId
+            );
+            if (duplicadoBanco) {
+              return mostrarAlerta(`Linha ${i + 1}: o ID "${novoPlayerId}" já pertence a "${duplicadoBanco.nome}".`, "err");
+            }
+            if (novosPlayerIdsUsados.has(chaveId)) {
+              return mostrarAlerta(`Linha ${i + 1}: o ID "${novoPlayerId}" está repetido em outra linha.`, "err");
+            }
+            novosPlayerIdsUsados.add(chaveId);
+          }
+
+          itensValidados.push({ tipo: "novo", nome: novoNome, player_id: novoPlayerId, pontos, estatuas });
+        }
+      }
+
+      const btn = document.getElementById("btn-confirmar-importacao-inicial");
+      const btnFallback = document.getElementById("btn-fallback-importacao-inicial");
+      btn.disabled = true;
+      btnFallback.disabled = true;
+      btn.innerText = "Importando jogadores e pontos...";
+
+      try {
+        // 1. Garante todos os perfis no banco (e já marca as linhas criadas como "existente" caso precise retentar)
+        const idsJogadoresParaPontos = [];
+
+        for (let i = 0; i < itensValidados.length; i++) {
+          const item = itensValidados[i];
+          const rowEl = linhas[i];
+
+          if (item.tipo === "existente") {
+            const perfil = listaJogadoresCache.find(j => j.id === item.jogador_id);
+            const novosTrofeus = Math.max(Number(perfil?.trofeus_ganhos || 0), item.estatuas);
+
+            if (perfil && novosTrofeus !== Number(perfil.trofeus_ganhos || 0)) {
+              await db
+                .from("perfis")
+                .update({ trofeus_ganhos: novosTrofeus })
+                .eq("id", item.jogador_id);
+            }
+
+            idsJogadoresParaPontos.push({
+              jogador_id: item.jogador_id,
+              pontos: item.pontos
+            });
+          } else {
+            const { data: criado, error: errPerfil } = await db
+              .from("perfis")
+              .insert([{
+                nome: item.nome,
+                player_id: item.player_id,
+                is_admin: false,
+                trofeus_ganhos: item.estatuas
+              }])
+              .select("id, nome, email, player_id, user_id, is_admin, trofeus_ganhos")
+              .single();
+
+            if (errPerfil) throw new Error(`Erro ao cadastrar "${item.nome}": ${errPerfil.message}`);
+
+            listaJogadoresCache.push(criado);
+
+            // Converte a linha visual para "Cadastrado" para nunca duplicar perfil se precisar clicar de novo
+            rowEl.querySelector(".nt-tipo").value = "existente";
+            alternarTipoJogadorLinha(rowEl.querySelector(".nt-tipo"));
+            const selEx = rowEl.querySelector(".nt-select-existente");
+            selEx.innerHTML = gerarOpcoesJogadoresHTML(criado.id);
+            selEx.value = criado.id;
+
+            idsJogadoresParaPontos.push({
+              jogador_id: criado.id,
+              pontos: item.pontos
+            });
+          }
+        }
+
+        // 2. Define o torneio_id (null por padrão, ou registro interno "Pontuação Inicial" no modo alternativo)
+        let torneioIdDestino = null;
+
+        if (usarRegistroInicial) {
+          let eventoInicial = listaTorneiosCache.find(t => ehRegistroInicial(t));
+
+          if (!eventoInicial) {
+            const { data: criadoTorn, error: errTorn } = await db
+              .from("torneios")
+              .insert([{ nome: NOME_EVENTO_INICIAL, data: "2000-01-01" }])
+              .select("id, nome, data")
+              .single();
+
+            if (errTorn) {
+              throw new Error(`Erro ao criar registro "${NOME_EVENTO_INICIAL}": ${errTorn.message}`);
+            }
+            eventoInicial = criadoTorn;
+            listaTorneiosCache.push(eventoInicial);
+          }
+
+          torneioIdDestino = eventoInicial.id;
+        }
+
+        // 3. Insere as pontuações na tabela participacoes
+        const participacoesParaInserir = idsJogadoresParaPontos.map(p => ({
+          torneio_id: torneioIdDestino,
+          jogador_id: p.jogador_id,
+          pontos: p.pontos
+        }));
+
+        const { error: errParts } = await db
+          .from("participacoes")
+          .insert(participacoesParaInserir);
+
+        if (errParts) {
+          exibirStatusImportacao(
+            `<strong>Os jogadores foram salvos, mas o Supabase bloqueou os pontos sem torneio (${errParts.message}).</strong><br>` +
+            `Você tem duas opções sem usar SQL:<br>` +
+            `• <strong>Opção A:</strong> No Supabase, vá em <em>Table Editor > participacoes > torneio_id > Edit column</em>, marque <strong>Allow Nullable</strong> e clique no botão <strong>Save</strong> lá embaixo.<br>` +
+            `• <strong>Opção B:</strong> Clique no botão <strong>"Importar Sem Mexer no Supabase"</strong> logo abaixo (ele cria um registro interno <em>"Pontuação Inicial"</em> que não aparece nas abas Mensal nem Últimos 4).`,
+            "err"
+          );
+          btnFallback.classList.remove("hidden");
+          mostrarAlerta("Supabase bloqueou pontos sem torneio. Veja as 2 opções na Seção 7.", "err");
+          await carregarRanking();
+          return;
+        }
+
+        limparListaImportacaoInicial();
+        mostrarAlerta(`${participacoesParaInserir.length} jogador(es) e pontuações importados com sucesso!`);
+        await carregarRanking();
+        await carregarDadosJogador();
+        await carregarDadosAdmin();
+      } catch (err) {
+        exibirStatusImportacao(`<strong>Erro na importação:</strong> ${err.message}`, "err");
+        mostrarAlerta(err.message, "err");
+      } finally {
+        btn.disabled = false;
+        btnFallback.disabled = false;
+        btn.innerText = "Subir Pontuação Inicial Agora";
       }
     }
 
