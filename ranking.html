@@ -778,8 +778,8 @@
   <main class="container">
     <!-- ORDEM DAS ABAS: MENSAL -> GERAL -> ÚLTIMOS 4 -> PERFIL -> ADMIN -->
     <div class="tabs">
-      <button id="btn-tab-mensal" class="tab-btn active" onclick="trocarAba('mensal')">Pontuação Mensal</button>
       <button id="btn-tab-ranking" class="tab-btn" onclick="trocarAba('ranking')">Pontuação Geral</button>
+      <button id="btn-tab-mensal" class="tab-btn active" onclick="trocarAba('mensal')">Pontuação Mensal</button>
       <button id="btn-tab-ultimos4" class="tab-btn" onclick="trocarAba('ultimos4')">Últimos 4 Torneios</button>
       <button id="btn-tab-perfil" class="tab-btn hidden" onclick="trocarAba('perfil')">Minha Posição & Torneios</button>
       <button id="btn-tab-admin" class="tab-btn hidden" onclick="trocarAba('admin')">Painel Admin</button>
@@ -840,8 +840,8 @@
               <tr>
                 <th style="width: 80px;">Posição</th>
                 <th>Jogador</th>
-                <th>Torneios</th>
-                <th style="text-align: right;">Pontuação</th>
+                <th style="text-align: center;">Pontuação</th>
+                <th style="text-align: center;">Torneios</th>
               </tr>
             </thead>
             <tbody id="corpo-mensal"></tbody>
@@ -889,8 +889,8 @@
               <tr>
                 <th style="width: 72px;">Posição</th>
                 <th>Jogador</th>
-                <th style="text-align: center;">Torneios</th>
                 <th style="text-align: right;">Pontuação</th>
+                <th style="text-align: center;">Torneios</th>
                 <th style="text-align: center;">Faltam p/ Troféu</th>
                 <th style="text-align: center;">Troféus a Ganhar</th>
                 <th style="text-align: center;">Troféus Já Ganhos</th>
@@ -940,8 +940,8 @@
               <tr>
                 <th style="width: 80px;">Posição</th>
                 <th>Jogador</th>
-                <th>Jogados (de 4)</th>
-                <th style="text-align: right;">Pontuação</th>
+                <th style="text-align: center;">Pontuação</th>
+                <th style="text-align: center;">Jogados (de 4)</th>
               </tr>
             </thead>
             <tbody id="corpo-ultimos4"></tbody>
@@ -1513,8 +1513,8 @@
             <tr class="${ehUsuarioLogado ? 'highlight-me' : ''}">
               <td><span class="rank-badge ${classeRank}">${pos}º</span></td>
               <td>${jogador.nome} ${ehUsuarioLogado ? '<span style="font-size:12px; color:var(--primary-hover);">(Você)</span>' : ''}</td>
-              <td>${jogador.total_torneios}</td>
-              <td style="text-align: right;"><span class="pts-pill">${jogador.total_pontos} pts</span></td>
+              <td style="text-align: center;"><span class="pts-pill">${jogador.total_pontos} pts</span></td>
+              <td style="text-align: center;">${jogador.total_torneios}</td>
             </tr>
           `;
         });
@@ -1559,8 +1559,8 @@
           <tr class="${ehUsuarioLogado ? 'highlight-me' : ''}">
             <td><span class="rank-badge ${classeRank}">${pos}º</span></td>
             <td>${jogador.nome} ${ehUsuarioLogado ? '<span style="font-size:12px; color:var(--primary-hover);">(Você)</span>' : ''}</td>
+            <td style="text-align: center;"><span class="pts-pill">${jogador.total_pontos} pts</span></td>
             <td style="text-align: center;">${jogador.total_torneios}</td>
-            <td style="text-align: right;"><span class="pts-pill">${jogador.total_pontos} pts</span></td>
             <td style="text-align: center; font-weight: 600; color: var(--muted);">${faltam} pts</td>
             <td style="text-align: center;">${badgeAGanhar}</td>
             <td style="text-align: center;">${badgeGanhos}</td>
@@ -1670,8 +1670,8 @@
             <tr class="${ehUsuarioLogado ? 'highlight-me' : ''}">
               <td><span class="rank-badge ${classeRank}">${pos}º</span></td>
               <td>${jogador.nome} ${ehUsuarioLogado ? '<span style="font-size:12px; color:var(--primary-hover);">(Você)</span>' : ''}</td>
-              <td>${jogador.total_torneios}</td>
-              <td style="text-align: right;"><span class="pts-pill">${jogador.total_pontos} pts</span></td>
+              <td style="text-align: center;"><span class="pts-pill">${jogador.total_pontos} pts</span></td>
+              <td style="text-align: center;">${jogador.total_torneios}</td>
             </tr>
           `;
         });
