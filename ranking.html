@@ -778,15 +778,15 @@
   <main class="container">
     <!-- ORDEM DAS ABAS: MENSAL -> GERAL -> ÚLTIMOS 4 -> PERFIL -> ADMIN -->
     <div class="tabs">
-      <button id="btn-tab-ranking" class="tab-btn" onclick="trocarAba('ranking')">Pontuação Geral</button>
-      <button id="btn-tab-mensal" class="tab-btn active" onclick="trocarAba('mensal')">Pontuação Mensal</button>
+      <button id="btn-tab-ranking" class="tab-btn active" onclick="trocarAba('ranking')">Pontuação Geral</button>
+      <button id="btn-tab-mensal" class="tab-btn" onclick="trocarAba('mensal')">Pontuação Mensal</button>
       <button id="btn-tab-ultimos4" class="tab-btn" onclick="trocarAba('ultimos4')">Últimos 4 Torneios</button>
       <button id="btn-tab-perfil" class="tab-btn hidden" onclick="trocarAba('perfil')">Minha Posição & Torneios</button>
       <button id="btn-tab-admin" class="tab-btn hidden" onclick="trocarAba('admin')">Painel Admin</button>
     </div>
 
     <!-- ABA 1 (INICIAL): RANKING MENSAL -->
-    <section id="sec-mensal">
+    <section id="sec-mensal" class="hidden">
       <div id="stats-mensal" class="grid-2 hidden" style="margin-bottom: 24px;">
         <div class="stat-box">
           <div id="mensal-label-rank" class="stat-label">Sua Posição no Mês</div>
@@ -851,7 +851,7 @@
     </section>
 
     <!-- ABA 2: RANKING GERAL -->
-    <section id="sec-ranking" class="hidden">
+    <section id="sec-ranking">
       <div id="stats-ranking" class="grid-4-equal hidden" style="margin-bottom: 24px;">
         <div class="stat-box">
           <div class="stat-label">Sua Posição Geral</div>
